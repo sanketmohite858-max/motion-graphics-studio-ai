@@ -13,16 +13,16 @@ function select(i){selected=Math.max(0,Math.min(i,scenes.length-1));let s=scenes
 function preview(anim=true){let s=scenes[selected];$("title").innerHTML=s.title.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");$("sub").textContent=s.subtitle;$("kicker").textContent=s.kicker;$("index").textContent=String(selected+1).padStart(2,"0")+" — "+s.kicker;let p=$("preview");p.querySelectorAll("img,video").forEach(x=>x.remove());if(s.url){let m=document.createElement(s.type==="video"?"video":"img");m.src=s.url;if(s.type==="video"){m.autoplay=true;m.loop=true;m.muted=true;m.playsInline=true}p.prepend(m)}if(anim){let target=$("title");if(window.gsap){gsap.fromTo(target,{y:35,opacity:0,scale:s.motion==="zoom"?.8:1},{y:0,opacity:1,scale:1,duration:1,ease:"power3.out"})}else{target.animate([{opacity:0,transform:"translateY(25px)"},{opacity:1,transform:"translateY(0)"}],{duration:900})}}}
 function stop(){if(timer){clearInterval(timer);timer=null}}
 function updateTime(){let t=scenes.slice(0,selected).reduce((a,s)=>a+s.duration,0)+elapsed;$("bar").style.width=(100*t/total())+"%";$("time").textContent=fmt(t)+" / "+fmt(total())}
-function gen(){let topic=$("topic").value.trim();if(!topic){$("feedback").textContent="Please enter a topic first.";return}let n=+$("count").value,d=Math.max(3,Math.round(+$("duration").value/n));scenes=templates.slice(0,n).map((t,i)=>({title:t[0],kicker:t[1],subtitle:t[2]+" · "+topic,voice:t[3].replace("या विषयाची",topic+"ची"),visual:t[4],motion:t[5],duration:d,url:null,type:null}));stop();elapsed=0;select(0);$("feedback").textContent=`${n}-scene draft created for “${topic}”. Edit the Marathi narration and visual directions scene by scene. This is a template-generated draft, not live AI output.`;updateTime()}
+function gen(){let topic=$("topic").value.trim();if(!topic){$("feedback").textContent="Please enter a topic first.";return}let n=+$("count").value,d=Math.max(3,Math.round(+$("duration").value/n));scenes=templates.slice(0,n).map((t,i)=>({title:t[0],kicker:t[1],subtitle:t[2]+" · "+topic,voice:t[3].replace("या विषयाची",topic+"ची"),visual:t[4],motion:t[5],duration:d,url:null,type:null,motionPreset:"cinematic",motionSpeed:"normal",motionAccent:"line"}));stop();elapsed=0;select(0);$("feedback").textContent=`${n}-scene draft created for “${topic}”. Edit the Marathi narration and visual directions scene by scene. This is a template-generated draft, not live AI output.`;updateTime()}
 $("generate").onclick=gen;
 $("apply").onclick=()=>{let s=scenes[selected];s.title=$("editTitle").value.trim()||"UNTITLED SCENE";s.subtitle=$("editSub").value;s.voice=$("voice").value;s.visual=$("visual").value;s.duration=Math.max(3,+$("seconds").value||8);s.motion=$("motion").value;renderList();preview(true);updateTime()};
 $("prev").onclick=()=>select((selected+scenes.length-1)%scenes.length);$("next").onclick=()=>select((selected+1)%scenes.length);$("animate").onclick=()=>preview(true);
-$("add").onclick=()=>{scenes.push({title:"NEW SCENE",kicker:"NEW SEQUENCE",subtitle:"Supporting line",voice:"",visual:"",motion:"rise",duration:8,url:null,type:null});select(scenes.length-1)};
+$("add").onclick=()=>{scenes.push({title:"NEW SCENE",kicker:"NEW SEQUENCE",subtitle:"Supporting line",voice:"",visual:"",motion:"rise",duration:8,url:null,type:null,motionPreset:"cinematic",motionSpeed:"normal",motionAccent:"line"});select(scenes.length-1)};
 $("media").onchange=e=>{let f=e.target.files[0];if(!f)return;if(f.size>80*1024*1024){alert("Choose a file under 80 MB.");return}let s=scenes[selected];if(s.url)URL.revokeObjectURL(s.url);s.url=URL.createObjectURL(f);s.type=f.type.startsWith("video")?"video":"image";$("mediaInfo").textContent="Selected: "+f.name+" · local preview only";preview(false)};
 $("remove").onclick=()=>{let s=scenes[selected];if(s.url)URL.revokeObjectURL(s.url);s.url=null;s.type=null;$("media").value="";$("mediaInfo").textContent="No scene media selected.";preview(false)};
 $("play").onclick=()=>{stop();let start=Date.now();timer=setInterval(()=>{let t=(Date.now()-start)/1000;if(t>=total()){stop();elapsed=0;select(0);updateTime();return}let sum=0,i=0;for(;i<scenes.length;i++){if(t<sum+scenes[i].duration)break;sum+=scenes[i].duration}if(i!==selected)select(i);elapsed=t-sum;preview(true);updateTime()},200)};
 $("pause").onclick=()=>stop();$("restart").onclick=()=>{stop();elapsed=0;select(0);updateTime();$("play").click()};
-$("export").onclick=()=>{let data={app:"Motion Graphics Studio AI",version:"0.5",project:{title:$("projectTitle").value,topic:$("topic").value,duration:$("duration").value},scenes:scenes.map(({url,...s})=>({...s,mediaIncludedInExport:false}))};let a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.href=u;a.download="motion-graphics-studio-project.json";a.click();URL.revokeObjectURL(u)};
+$("export").onclick=()=>{let data={app:"Motion Graphics Studio AI",version:"0.6",project:{title:$("projectTitle").value,topic:$("topic").value,duration:$("duration").value},scenes:scenes.map(({url,...s})=>({...s,mediaIncludedInExport:false}))};let a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.href=u;a.download="motion-graphics-studio-project.json";a.click();URL.revokeObjectURL(u)};
 gen();
 
 
@@ -53,4 +53,76 @@ gen();
     }
   }
   button.addEventListener("click", check);
+})();
+
+
+// Build 0.6 — scene-level motion graphics preview controls.
+(function initMotionStudio(){
+  const preset=$("motionPreset"), speed=$("motionSpeed"), accent=$("motionAccent");
+  const apply=$("applyMotion"), play=$("previewMotion"), feedback=$("motionFeedback");
+  if(!preset || !speed || !accent || !apply || !play) return;
+  const durations={slow:1.4,normal:0.9,fast:0.55};
+  const labels={cinematic:"Cinematic title",editorial:"Editorial wipe",kinetic:"Kinetic typography",minimal:"Minimal fade",scale:"Dynamic scale",glitch:"Digital glitch",focus:"Focus reveal",rise:"Staggered rise"};
+  function loadSettings(){
+    const s=scenes[selected] || {};
+    preset.value=s.motionPreset || "cinematic";
+    speed.value=s.motionSpeed || "normal";
+    accent.value=s.motionAccent || "line";
+  }
+  const originalSelect=select;
+  select=function(i){originalSelect(i);loadSettings()};
+  apply.addEventListener("click",()=>{
+    const s=scenes[selected]; if(!s)return;
+    s.motionPreset=preset.value;s.motionSpeed=speed.value;s.motionAccent=accent.value;
+    feedback.textContent=`${labels[s.motionPreset]} · ${s.motionSpeed} speed · ${s.motionAccent} accent saved to Scene ${selected+1}.`;
+    preview(true);
+  });
+  function accentLayer(){
+    const host=$("preview");
+    host.querySelectorAll(".motion-accent").forEach(el=>el.remove());
+    const s=scenes[selected], kind=s.motionAccent || "line";
+    if(kind==="none")return null;
+    const el=document.createElement("div");el.className="motion-accent "+kind;
+    el.setAttribute("aria-hidden","true");host.appendChild(el);return el;
+  }
+  const basePreview=preview;
+  preview=function(animate=true){
+    basePreview(false);
+    const s=scenes[selected]; if(!s)return;
+    const title=$("title"), sub=$("sub"), kicker=$("kicker"), index=$("index");
+    const presetName=s.motionPreset || "cinematic";
+    const duration=durations[s.motionSpeed || "normal"];
+    const accentEl=accentLayer();
+    if(!animate || !window.gsap){return}
+    gsap.killTweensOf([title,sub,kicker,index,accentEl].filter(Boolean));
+    gsap.set([title,sub,kicker,index].filter(Boolean),{clearProps:"all"});
+    if(presetName==="kinetic"){
+      const words=(s.title||"").split(/\s+/).filter(Boolean);
+      title.innerHTML=words.map(w=>`<span class="kinetic-word">${w.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</span>`).join(" ");
+      gsap.fromTo(title.querySelectorAll(".kinetic-word"),{y:42,opacity:0,rotateX:-35},{y:0,opacity:1,rotateX:0,duration:duration*.72,stagger:.12,ease:"back.out(1.5)"});
+    }else if(presetName==="editorial"){
+      gsap.fromTo(title,{clipPath:"inset(0 100% 0 0)",x:-18},{clipPath:"inset(0 0% 0 0)",x:0,duration,ease:"power4.out"});
+    }else if(presetName==="minimal"){
+      gsap.fromTo([title,sub,kicker,index],{opacity:0},{opacity:1,duration:duration*1.3,stagger:.12,ease:"power1.out"});
+    }else if(presetName==="scale"){
+      gsap.fromTo(title,{scale:.55,opacity:0,rotation:3},{scale:1,opacity:1,rotation:0,duration,ease:"elastic.out(1,.65)"});
+      gsap.fromTo(sub,{y:15,opacity:0},{y:0,opacity:1,duration:duration*.8,delay:.2});
+    }else if(presetName==="glitch"){
+      gsap.fromTo(title,{x:12,skewX:12,opacity:0,filter:"blur(8px)"},{x:0,skewX:0,opacity:1,filter:"blur(0px)",duration:.18,repeat:2,yoyo:true,ease:"steps(2)"});
+      gsap.fromTo(sub,{opacity:0},{opacity:1,duration:.35,delay:.25});
+    }else if(presetName==="focus"){
+      gsap.fromTo(title,{filter:"blur(18px)",scale:1.08,opacity:0},{filter:"blur(0px)",scale:1,opacity:1,duration:duration*1.25,ease:"power2.out"});
+      gsap.fromTo(sub,{opacity:0,y:8},{opacity:1,y:0,duration:.6,delay:.25});
+    }else if(presetName==="rise"){
+      gsap.fromTo([kicker,title,sub,index],{y:24,opacity:0},{y:0,opacity:1,duration:duration,stagger:.14,ease:"power3.out"});
+    }else{
+      gsap.fromTo(title,{y:34,opacity:0,scale:.94},{y:0,opacity:1,scale:1,duration,ease:"power3.out"});
+      gsap.fromTo([kicker,sub,index],{y:12,opacity:0},{y:0,opacity:1,duration:.7,stagger:.12,delay:.12});
+    }
+    if(accentEl){
+      gsap.fromTo(accentEl,{opacity:0,scaleX:.15,scaleY:.15,rotation:-12},{opacity:1,scaleX:1,scaleY:1,rotation:0,duration:duration,ease:"power2.out"});
+    }
+  };
+  play.addEventListener("click",()=>{if(!scenes.length)return;preview(true);feedback.textContent=`Previewing ${labels[(scenes[selected]||{}).motionPreset||"cinematic"]} on Scene ${selected+1}.`});
+  loadSettings();
 })();

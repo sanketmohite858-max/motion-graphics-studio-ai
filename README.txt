@@ -1,4 +1,4 @@
-MOTION GRAPHICS STUDIO AI — BUILD 0.5
+MOTION GRAPHICS STUDIO AI — BUILD 0.6
 
 WHAT CHANGED
 - Preserved the Build 0.4 dashboard, project brief, template storyboard, scene editor,
@@ -37,3 +37,21 @@ SECURITY
 Never paste a real API key into index.html, app.js, styles.css, GitHub Pages,
 screenshots or public commits. Keep secrets in the backend hosting provider's
 environment-variable settings.
+
+
+BUILD 0.6 — MOTION GRAPHICS ENGINE PREVIEW
+- Adds eight working scene-level motion treatments: cinematic title, editorial wipe,
+  kinetic typography, minimal fade, dynamic scale, digital glitch, focus reveal and
+  staggered rise.
+- Adds slow / normal / fast timing and four graphic accent choices.
+- Motion settings are stored on each scene and included in the project JSON export.
+- Existing Build 0.5 dashboard, scene editing, media preview, sequence controls,
+  backend health check and export flow are retained.
+
+LIMITATIONS
+- Motion is previewed in the browser using GSAP. It is not rendered into an MP4.
+- The CDN-based GSAP library requires an internet connection unless hosted locally.
+- No AI script analysis, automatic AI storyboard, ElevenLabs, Whisper or video generation
+  has been connected. The backend remains a health-check foundation only.
+- Device mockup builder, full keyframe timeline, shape/diagram editor, audio sync and
+  FFmpeg export remain future development tasks.

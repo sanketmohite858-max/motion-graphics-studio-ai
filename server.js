@@ -30,11 +30,11 @@ const server = http.createServer((req, res) => {
   if (req.method === "GET" && url.pathname === "/api/health") {
     return send(res, 200, {
       app: "MOTION GRAPHICS STUDIO AI",
-      build: "0.5",
+      build: "0.6",
       status: "ok",
       aiProviderConfigured: Boolean(process.env.OPENAI_API_KEY),
       aiGenerationEnabled: false,
-      note: "Build 0.5 backend foundation only; live AI generation is not enabled yet."
+      note: "Build 0.6 backend foundation only; live AI generation is not enabled yet."
     });
   }
 
