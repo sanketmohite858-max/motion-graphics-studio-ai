@@ -1,8 +1,8 @@
 {
   "name": "motion-graphics-studio-ai",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
-  "description": "Mobile-first documentary motion graphics studio \u2014 secure backend foundation",
+  "description": "Mobile-first documentary motion graphics studio \u2014 Build 0.7 advanced keyframe timeline",
   "scripts": {
     "start": "node server.js"
   }

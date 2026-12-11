@@ -22,6 +22,19 @@
 <label>Scene image / video</label><input id="media" type="file" accept="image/*,video/mp4,video/webm,video/quicktime">
 <div class="buttons" style="margin-top:10px"><button class="primary" id="apply">Apply changes</button><button class="secondary" id="remove">Remove media</button></div><div class="feedback" id="mediaInfo">Media preview stays in this browser tab. It is not uploaded or saved in JSON.</div></section>
 
+<section class="panel" id="keyframePanel">
+<div class="heading"><div><div class="eyebrow">PHASE 2 · ADVANCED TIMELINE</div><h2>Keyframe editor</h2></div><span class="status">BUILD 0.7</span></div>
+<p>Choose a layer, set its transform and time, then add a keyframe. Keyframes are saved with this scene in Project JSON.</p>
+<label>Target layer</label><select id="kfTarget"><option value="title">Main headline</option><option value="sub">Supporting line</option><option value="kicker">Kicker / label</option><option value="index">Scene number</option><option value="motionOrb">Glow orb</option></select>
+<div class="grid"><div><label>Time (seconds)</label><input id="kfTime" type="number" min="0" max="60" step="0.1" value="0"></div><div><label>Easing</label><select id="kfEase"><option value="power2.out">Smooth out</option><option value="power1.inOut">Smooth in/out</option><option value="power4.out">Cinematic</option><option value="back.out(1.7)">Back</option><option value="elastic.out(1,0.5)">Elastic</option><option value="bounce.out">Bounce</option><option value="none">Linear</option></select></div></div>
+<div class="grid"><div><label>X position (px)</label><input id="kfX" type="number" value="0" min="-600" max="600"></div><div><label>Y position (px)</label><input id="kfY" type="number" value="0" min="-1000" max="1000"></div></div>
+<div class="grid"><div><label>Scale</label><input id="kfScale" type="number" value="1" min="0.1" max="4" step="0.05"></div><div><label>Rotation (°)</label><input id="kfRotation" type="number" value="0" min="-360" max="360"></div></div>
+<label>Opacity · <span id="kfOpacityValue">100%</span></label><input id="kfOpacity" type="range" min="0" max="100" value="100">
+<div class="buttons"><button class="primary" id="addKeyframe">＋ Add keyframe</button><button class="secondary" id="clearKeyframes">Clear scene keyframes</button></div>
+<div id="keyframeList" class="keyframe-list"><p>No keyframes added for this scene yet.</p></div>
+<div class="eyebrow" style="margin-top:14px">KEYFRAME PLAYBACK</div><div class="buttons"><button class="primary" id="playKeyframes">▶ Preview keyframes</button><button class="secondary" id="resetKeyframes">↺ Reset layers</button></div>
+<label>Timeline scrubber</label><input id="kfScrub" type="range" min="0" max="1000" value="0"><div class="mono" id="kfTimeReadout">00:00.0</div>
+</section>
 <section class="panel"><div class="heading"><div><div class="eyebrow">PHASE 2 · MOTION ENGINE</div><h2>Motion controls</h2></div><span class="status">BUILD 0.6.1</span></div><label>Animation speed</label><select id="speed"><option value="0.7">Fast</option><option value="1" selected>Normal</option><option value="1.5">Slow</option></select><p>Choose a motion treatment to preview it immediately. Each scene keeps its own motion and typography settings. MP4 rendering is not included yet.</p></section>
 <section class="panel" id="backendPanel">
   <div class="heading"><div><div class="eyebrow">PHASE 3 · BACKEND FOUNDATION</div><h2>AI service connection</h2></div><span class="status" id="backendStatus">NOT CHECKED</span></div>

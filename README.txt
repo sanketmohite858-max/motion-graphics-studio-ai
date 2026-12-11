@@ -1,57 +1,26 @@
-MOTION GRAPHICS STUDIO AI — BUILD 0.6
+MOTION GRAPHICS STUDIO AI — BUILD 0.7
+=====================================
 
-ROADMAP POSITION
-- Preserves the Build 0.5 Studio Interface and backend foundation.
-- Extends Phase 2 with a scene-wise Motion Engine preview.
+Build 0.7 continues from the supplied Build 0.6.1 source. Existing dashboard, storyboard draft, scene editor, media preview, motion styles, sequence preview, backend health check and JSON export are retained.
 
-PHASE 2 FEATURES ADDED
-- Eight scene motion treatments: cinematic rise, editorial wipe, slow zoom, kinetic reveal,
-  digital glitch, minimal fade, staggered rise and focus reveal.
-- Five typography animation treatments: word/clip reveal, soft fade, slide up, scale in,
-  and letter-spacing reveal.
-- Four transition styles: crossfade, wipe reveal, zoom transition and clean cut.
-- Fast / Normal / Slow preview speed.
-- Animated SVG line and glow-orb accents.
-- GSAP-based sequence timeline with scene duration progression, pause and restart.
-- Scene motion and transition settings are included in project JSON export.
-
-PRESERVED FROM EARLIER BUILDS
-- Project brief and local template storyboard draft.
-- Scene list, scene editor, Marathi voice-over and visual direction fields.
-- Local image/video preview (up to 80 MB per selected file).
-- Add/remove scene, previous/next, scene preview and project JSON export.
-- Optional backend health check and server-side environment configuration foundation.
+NEW IN BUILD 0.7 — PHASE 2
+- Per-scene keyframe editor for headline, supporting line, kicker, scene index and glow orb layers.
+- Editable keyframe time, X/Y position, scale, rotation, opacity and easing.
+- Add/remove/clear keyframes and preview the selected scene's keyframe animation.
+- Timeline scrubber to seek through the keyframe animation.
+- Keyframes are included in the project JSON export.
 
 IMPORTANT LIMITATIONS
-- Storyboard generation is still template-based; no live AI script analysis is connected.
-- No image/video generation provider is connected.
-- ElevenLabs voice, Whisper subtitles and sound-effects studio are not connected.
-- The motion engine currently previews animations in the browser. It does NOT render MP4.
-- Uploaded media uses temporary browser object URLs and is not embedded in project JSON.
-- GSAP is loaded from a CDN, so an internet connection is needed for GSAP animation playback.
-- Build 0.6.1 has passed JavaScript syntax and HTML element-reference checks; full device/browser
-  testing is still required before calling it production-ready.
+- This is a browser preview editor. Keyframes are not rendered into an MP4 in this build.
+- Keyframes and scene text are saved in the downloaded JSON project; uploaded media files remain local and are not embedded.
+- GSAP is loaded from a CDN for keyframe playback, so an internet connection is required for that feature.
+- AI script analysis, image/video generation, ElevenLabs, Whisper and FFmpeg rendering are not implemented yet.
+- GitHub Pages serves the frontend only; the Node.js backend must be hosted separately.
 
 RUN LOCALLY
 1. Install Node.js 18 or newer.
-2. Extract this ZIP.
-3. Open a terminal in this folder and run: npm start
-4. Open http://127.0.0.1:8787
-5. Use the scene editor to set motion, typography, transition and speed; press Apply changes.
-6. Press Preview scene or Play sequence to test the browser preview.
+2. Run: npm start
+3. Open the local URL printed by the server (default http://127.0.0.1:8787).
 
-GITHUB PAGES
-Upload index.html, styles.css and app.js to the repository root. The frontend editor and
-browser motion previews work on GitHub Pages. The /api/health check will show OFFLINE unless
-a separate Node.js backend is hosted and configured. GitHub Pages does not run server.js.
-
-SECURITY
-Never paste a real API key into frontend files or a public GitHub repository. Keep API keys
-only in the backend hosting provider's environment-variable settings.
-
-
-Build 0.6.1 motion-style fix:
-- All eight motion treatments now have distinct entrance animations.
-- Motion, typography and speed controls trigger a live preview immediately.
-- Scene motion settings remain stored per scene and are included in JSON export.
-- Browser-native animation fallback is provided if the GSAP CDN is unavailable.
+DEPLOYMENT
+See DEPLOYMENT.md. Do not put API keys in frontend files or commit .env.

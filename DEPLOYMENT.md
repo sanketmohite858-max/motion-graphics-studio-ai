@@ -1,25 +1,18 @@
-# Build 0.6.1 deployment notes
+# Build 0.7 deployment
 
 ## GitHub Pages frontend
-Upload these three files to the repository root:
-- `index.html`
-- `styles.css`
-- `app.js`
+1. Back up the currently deployed repository.
+2. Extract this ZIP locally.
+3. Upload the contents of this folder (not the ZIP itself) to the repository root.
+4. Commit the changes and wait for the Pages deployment to finish.
+5. Open the site and hard-refresh it on Android.
 
-Commit to the branch/folder configured in GitHub Pages. The existing editor remains
-usable as a static site. The backend health check will report offline until a backend
-is separately hosted.
+GitHub Pages does not run `server.js`. The frontend editor works as a static site; `/api/health` will report offline unless the Node backend is deployed separately and the frontend is configured to use that backend.
 
-## Node.js backend
-Deploy `server.js` on a Node.js host. Set:
-- `HOST=0.0.0.0` (for typical managed hosting)
-- `PORT` (usually supplied by the host)
+## Node backend
+Run `npm install` (no third-party runtime dependencies) and `npm start` on a Node.js host. Set environment variables in the hosting provider dashboard, never in frontend source. Build 0.7 still has no live AI endpoints.
 
-The current backend exposes only `GET /api/health`. It deliberately does not perform
-AI generation yet. Configure `OPENAI_API_KEY` only in the host's secret/environment
-settings when a future build implements the provider call.
-
-## Connecting frontend and backend
-For a split-domain deployment, the frontend health-check URL will need to be configured
-to the backend's HTTPS origin in a later build. Build 0.6.1 uses same-origin `/api/health`
-to keep the static preview safe and simple.
+## Build 0.7 verification
+- Run `node --check app.js` and `node --check server.js`.
+- Verify the static page loads and the browser console has no missing element errors.
+- Generate a storyboard, add at least two keyframes to a layer, preview, scrub, switch scenes, and export JSON.
