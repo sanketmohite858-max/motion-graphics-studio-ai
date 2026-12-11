@@ -1,4 +1,4 @@
-// MOTION GRAPHICS STUDIO AI — Build 0.21
+// MOTION GRAPHICS STUDIO AI — Build 0.22
 // Secure server-side OpenAI Responses API integration. API keys never reach the browser.
 const http = require('node:http');
 const fs = require('node:fs');
@@ -343,7 +343,7 @@ async function renderBasicStill(req,res,headers) {
   try {
     await execFileAsync('ffmpeg',args,{timeout:180000,maxBuffer:4*1024*1024});
     const st=await fs.promises.stat(outputPath);
-    return send(res,201,{ok:true,build:'0.21',filename:outputName,url:'/generated/videos/'+outputName,size:st.size,duration:totalDuration,width:1080,height:1920,fps:30,videoCodec:'H.264',audioIncluded:false,message:'Basic still-image MP4 rendered successfully. Audio, transitions and animated overlays are not included in this build.'},headers);
+    return send(res,201,{ok:true,build:'0.22',filename:outputName,url:'/generated/videos/'+outputName,size:st.size,duration:totalDuration,width:1080,height:1920,fps:30,videoCodec:'H.264',audioIncluded:false,message:'Basic still-image MP4 rendered successfully. Audio, transitions and animated overlays are not included in this build.'},headers);
   } catch(err) {
     await fs.promises.rm(outputPath,{force:true}).catch(()=>{});
     return send(res,500,{error:'render_failed',message:String(err.stderr||err.message||'FFmpeg render failed.').slice(-1200)},headers);
@@ -387,7 +387,7 @@ async function renderMixedSequence(req,res,headers) {
   try {
     await execFileAsync('ffmpeg',args,{timeout:240000,maxBuffer:5*1024*1024});
     const st=await fs.promises.stat(outputPath);
-    return send(res,201,{ok:true,build:'0.21',filename:outputName,url:'/generated/videos/'+outputName,size:st.size,duration:outputDuration,width:1080,height:1920,fps:30,videoCodec:'H.264',audioIncluded:false,transition:'0.5s fade between clips',clipCount:inputs.length,message:'Mixed image/video sequence rendered. Source clip audio is not included.'},headers);
+    return send(res,201,{ok:true,build:'0.22',filename:outputName,url:'/generated/videos/'+outputName,size:st.size,duration:outputDuration,width:1080,height:1920,fps:30,videoCodec:'H.264',audioIncluded:false,transition:'0.5s fade between clips',clipCount:inputs.length,message:'Mixed image/video sequence rendered. Source clip audio is not included.'},headers);
   } catch(err) {
     await fs.promises.rm(outputPath,{force:true}).catch(()=>{});
     return send(res,500,{error:'sequence_render_failed',message:String(err.stderr||err.message||'FFmpeg sequence render failed.').slice(-1500)},headers);
@@ -395,7 +395,7 @@ async function renderMixedSequence(req,res,headers) {
 }
 
 
-// Build 0.21 — final MP4 render with audio, SRT captions and animated scene-title overlays.
+// Build 0.22 — final MP4 render with audio, captions, titles, vector overlays and infographic charts.
 async function renderFinalMix(req,res,headers) {
   const ffmpeg=await ffmpegStatus();
   if(!ffmpeg.available) return send(res,503,{error:'ffmpeg_unavailable',message:'FFmpeg is not installed on this backend host.'},headers);
@@ -435,6 +435,10 @@ async function renderFinalMix(req,res,headers) {
   const titlePosition=['top','center','bottom'].includes(titleOverlay?.position)?titleOverlay.position:'center';
   const activeTitles=titleLines.some(Boolean)?titleLines:null;
   const motionGraphics=['none','lower-third','frame','scanline','corners'].includes(body.motionGraphics)?body.motionGraphics:'none';
+  const infographic=body.infographic&&typeof body.infographic==='object'?body.infographic:null;
+  const infographicValues=infographic&&Array.isArray(infographic.values)?infographic.values.slice(0,4).map(v=>Math.max(0,Math.min(100,Number(v)||0))):[];
+  const infographicTitle=infographic?String(infographic.title||'').replace(/[\r\n]+/g,' ').trim().slice(0,70):'';
+  const activeInfographic=Boolean(infographicTitle&&infographicValues.length===4);
   if(body.subtitles && body.subtitles.filename) {
     const filename=String(body.subtitles.filename);
     if(!/^[0-9a-f-]{36}\.srt$/i.test(filename)) return send(res,400,{error:'invalid_subtitle_name',message:'Invalid SRT subtitle filename.'},headers);
@@ -535,12 +539,43 @@ async function renderFinalMix(req,res,headers) {
       cumulativeOverlay+=inputs[i].duration;
     }
   }
-  args.push('-filter_complex',filters,'-map',`[${videoLabel}]`,'-map','[aout]','-c:v','libx264','-preset','veryfast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-ar','44100','-t',String(outputDuration),'-movflags','+faststart','-y',outputPath);
+  // Build 0.22 — animated four-bar agricultural infographic panel.
+  if(activeInfographic){
+    const candidates=[process.env.MGS_DEVANAGARI_FONT,'/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf','/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf','/usr/share/fonts/truetype/noto/NotoSansDevanagariUI-Regular.ttf'].filter(Boolean);
+    let fontFile=null;
+    for(const candidate of candidates){try{if((await fs.promises.stat(candidate)).isFile()){fontFile=candidate;break;}}catch{}}
+    if(!fontFile) return send(res,503,{error:'devanagari_font_missing',message:'Infographic title rendering needs Noto Sans Devanagari. Install the font or set MGS_DEVANAGARI_FONT to its .ttf path.'},headers);
+    if(!titleTempDir){titleTempDir=path.join(GENERATED_DIR,'tmp',`titles-${id}`);await fs.promises.mkdir(titleTempDir,{recursive:true});}
+    const chartTitleFile=path.join(titleTempDir,'infographic-title.txt');
+    await fs.promises.writeFile(chartTitleFile,infographicTitle,'utf8');titleTextFiles.push(chartTitleFile);
+    const esc=v=>v.replace(/\\/g,'\\\\').replace(/:/g,'\\:').replace(/'/g,"\\'").replace(/,/g,'\\,');
+    const chartStart=0.15;
+    const addChart=(expr)=>{const label=`vchart${++chartIndex}`;filters+=`;[${videoLabel}]${expr}[${label}]`;videoLabel=label;};
+    let chartIndex=0;
+    addChart("drawbox=x=72:y=190:w=936:h=660:color=0x101820@0.84:t=fill");
+    addChart("drawbox=x=72:y=190:w=936:h=5:color=0xD7B56D@0.98:t=fill");
+    const titleLabel=`vchart${++chartIndex}`;
+    filters+=`;[${videoLabel}]drawtext=fontfile='${esc(fontFile)}':textfile='${esc(chartTitleFile)}':text_shaping=1:fontcolor=white:fontsize=44:borderw=1:bordercolor=black@0.5:x=112:y=235:enable='gte(t\\,${chartStart})'[${titleLabel}]`;
+    videoLabel=titleLabel;
+    const barYs=[360,475,590,705];
+    for(let i=0;i<4;i++){
+      const value=infographicValues[i];
+      addChart(`drawbox=x=170:y=${barYs[i]}:w=720:h=48:color=white@0.14:t=fill`);
+      const label=`vchart${++chartIndex}`;
+      const widthExpr=`max(2\\,${(value*7.2).toFixed(1)}*min(max((t-${chartStart})/0.9\\,0)\\,1))`;
+      filters+=`;[${videoLabel}]drawbox=x=170:y=${barYs[i]}:w='${widthExpr}':h=48:color=0xD7B56D@0.96:t=fill:enable='gte(t\\,${chartStart})'[${label}]`;
+      videoLabel=label;
+      const valueLabel=`vchart${++chartIndex}`;
+      filters+=`;[${videoLabel}]drawtext=fontfile='${esc(fontFile)}':text='${value.toFixed(0)}':fontcolor=white:fontsize=30:x=915:y=${barYs[i]+7}:enable='gte(t\\,${chartStart})'[${valueLabel}]`;
+      videoLabel=valueLabel;
+    }
+  }
+  args.push('-filter_complex',filters,'-map',`[${videoLabel}]`,'-map','[aout]' ,'-c:v','libx264','-preset','veryfast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-ar','44100','-t',String(outputDuration),'-movflags','+faststart','-y',outputPath);
   try {
     await execFileAsync('ffmpeg',args,{timeout:300000,maxBuffer:6*1024*1024});
     const st=await fs.promises.stat(outputPath);
     if(titleTempDir) await fs.promises.rm(titleTempDir,{recursive:true,force:true}).catch(()=>{});
-    return send(res,201,{ok:true,build:'0.21',filename:outputName,url:'/generated/videos/'+outputName,size:st.size,duration:outputDuration,width:1080,height:1920,fps:30,videoCodec:'H.264',audioCodec:'AAC',audioIncluded:true,tracks:trackSpecs.map(t=>t.key),clipCount:inputs.length,transition:'0.5s fade between clips',subtitlesBurned:Boolean(subtitleFile),subtitleStyle:subtitleFile?subtitleStyle:null,titleOverlays:Boolean(activeTitles),titleAnimation:activeTitles?titleAnimation:null,motionGraphics, message:'Final MP4 rendered with audio, optional SRT subtitles, animated scene titles and vector motion-graphics overlays.'},headers);
+    return send(res,201,{ok:true,build:'0.22',filename:outputName,url:'/generated/videos/'+outputName,size:st.size,duration:outputDuration,width:1080,height:1920,fps:30,videoCodec:'H.264',audioCodec:'AAC',audioIncluded:true,tracks:trackSpecs.map(t=>t.key),clipCount:inputs.length,transition:'0.5s fade between clips',subtitlesBurned:Boolean(subtitleFile),subtitleStyle:subtitleFile?subtitleStyle:null,titleOverlays:Boolean(activeTitles),titleAnimation:activeTitles?titleAnimation:null,motionGraphics,infographicRendered:activeInfographic,message:'Final MP4 rendered with audio, optional SRT subtitles, animated scene titles, vector overlays and infographic chart.'},headers);
   } catch(err) { await fs.promises.rm(outputPath,{force:true}).catch(()=>{}); if(titleTempDir) await fs.promises.rm(titleTempDir,{recursive:true,force:true}).catch(()=>{}); return send(res,500,{error:'final_render_failed',message:String(err.stderr||err.message||'FFmpeg final render failed.').slice(-1800)},headers); }
 }
 
@@ -550,8 +585,8 @@ const server = http.createServer(async (req,res) => {
   const headers = corsHeaders(origin);
   if (origin && ALLOWED_ORIGIN && origin !== ALLOWED_ORIGIN) return send(res,403,{error:'origin_not_allowed',message:'This website origin is not allowed to use the AI backend.'});
   if (req.method === 'OPTIONS' && url.pathname.startsWith('/api/')) { res.writeHead(204,headers); return res.end(); }
-  if (req.method === 'GET' && url.pathname === '/api/health') { const ffmpeg=await ffmpegStatus(); return send(res,200,{ app:'MOTION GRAPHICS STUDIO AI',build:'0.21',status:'ok',ffmpegAvailable:ffmpeg.available,aiProviderConfigured:Boolean(process.env.OPENAI_API_KEY),aiGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),imageGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),videoGenerationEnabled:Boolean(process.env.RUNWAYML_API_SECRET),videoProvider:'Runway Dev',videoModel:RUNWAY_MODEL,imageModel:OPENAI_IMAGE_MODEL,model:OPENAI_MODEL,elevenLabsConfigured:Boolean(process.env.ELEVENLABS_API_KEY),transcriptionConfigured:Boolean(process.env.OPENAI_API_KEY),audioStudioEnabled:Boolean(process.env.ELEVENLABS_API_KEY&&process.env.OPENAI_API_KEY),renderInfrastructure:true },headers); }
-  if (req.method === 'GET' && url.pathname === '/api/render/capabilities') { const ffmpeg=await ffmpegStatus(); return send(res,200,{ok:true,build:'0.21',ffmpeg,assetUpload:{enabled:true,maxBytes:MAX_RENDER_ASSET,allowedExtensions:[...RENDER_EXTENSIONS]},rendering:{enabled:ffmpeg.available,basicStillImages:true,mixedImageVideoSequence:true,finalAudioVideoMix:true,burnedInSrtSubtitles:true,animatedSceneTitleOverlays:true,vectorMotionGraphics:true,motionGraphicsPresets:['none','lower-third','frame','scanline','corners'],titleAnimations:['fade','rise','zoom','word'],maxClips:8,maxDurationSeconds:120,output:'1080x1920 H.264 30fps + AAC audio',audio:true}},headers); }
+  if (req.method === 'GET' && url.pathname === '/api/health') { const ffmpeg=await ffmpegStatus(); return send(res,200,{ app:'MOTION GRAPHICS STUDIO AI',build:'0.22',status:'ok',ffmpegAvailable:ffmpeg.available,aiProviderConfigured:Boolean(process.env.OPENAI_API_KEY),aiGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),imageGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),videoGenerationEnabled:Boolean(process.env.RUNWAYML_API_SECRET),videoProvider:'Runway Dev',videoModel:RUNWAY_MODEL,imageModel:OPENAI_IMAGE_MODEL,model:OPENAI_MODEL,elevenLabsConfigured:Boolean(process.env.ELEVENLABS_API_KEY),transcriptionConfigured:Boolean(process.env.OPENAI_API_KEY),audioStudioEnabled:Boolean(process.env.ELEVENLABS_API_KEY&&process.env.OPENAI_API_KEY),renderInfrastructure:true },headers); }
+  if (req.method === 'GET' && url.pathname === '/api/render/capabilities') { const ffmpeg=await ffmpegStatus(); return send(res,200,{ok:true,build:'0.22',ffmpeg,assetUpload:{enabled:true,maxBytes:MAX_RENDER_ASSET,allowedExtensions:[...RENDER_EXTENSIONS]},rendering:{enabled:ffmpeg.available,basicStillImages:true,mixedImageVideoSequence:true,finalAudioVideoMix:true,burnedInSrtSubtitles:true,animatedSceneTitleOverlays:true,vectorMotionGraphics:true,animatedInfographicBars:true,motionGraphicsPresets:['none','lower-third','frame','scanline','corners'],titleAnimations:['fade','rise','zoom','word'],maxClips:8,maxDurationSeconds:120,output:'1080x1920 H.264 30fps + AAC audio',audio:true}},headers); }
   if (req.method === 'POST' && url.pathname === '/api/render/assets') return uploadRenderAsset(req,res,headers,url);
   if (req.method === 'POST' && url.pathname === '/api/render/basic') return renderBasicStill(req,res,headers);
   if (req.method === 'POST' && url.pathname === '/api/render/sequence') return renderMixedSequence(req,res,headers);
@@ -570,4 +605,4 @@ const server = http.createServer(async (req,res) => {
   if (!filePath.startsWith(ROOT + path.sep)) return send(res,403,{error:'forbidden'});
   fs.readFile(filePath,(err,data)=>{ if(err){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'});return res.end('Not found');} res.writeHead(200,{'Content-Type':MIME[path.extname(filePath)]||'application/octet-stream','X-Content-Type-Options':'nosniff'}); if(req.method==='HEAD')return res.end();res.end(data); });
 });
-server.listen(PORT,HOST,()=>console.log(`Motion Graphics Studio AI Build 0.21 running on ${HOST}:${PORT}`));
+server.listen(PORT,HOST,()=>console.log(`Motion Graphics Studio AI Build 0.22 running on ${HOST}:${PORT}`));
