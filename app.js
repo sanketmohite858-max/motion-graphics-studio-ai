@@ -3,7 +3,7 @@ const initialScenes = [
   {title:"THE RIGHT SOIL", subtitle:"Climate, soil and careful cultivation shape the crop.", kicker:"CULTIVATION · FIELD SCIENCE", index:"02 — CULTIVATION", duration:12, animation:"wipe"},
   {title:"FROM FARM TO MARKET", subtitle:"A regional crop with a wider trading story.", kicker:"VALUE CHAIN · TRADE", index:"03 — MARKET", duration:10, animation:"zoom"}
 ];
-let scenes = structuredClone(initialScenes);
+let scenes = structuredClone(initialScenes).map(s=>({...s, mediaUrl:null, mediaName:null, mediaType:null}));
 let selected = 0;
 let sequence = null;
 let sceneTween = null;
@@ -21,10 +21,24 @@ function renderList(){
 }
 function selectScene(i){stopSequence();selected=Math.max(0,Math.min(i,scenes.length-1));const s=scenes[selected];$('sceneHeading').value=s.title;$('sceneSub').value=s.subtitle;$('animationType').value=s.animation;$('editSceneLabel').textContent=`SCENE ${String(selected+1).padStart(2,'0')}`;renderList();updatePreview(false);}
 function resetPreview(){if(hasGsap())gsap.set(['#previewKicker','#previewTitle','#previewSubtitle','.preview-line','#previewIndex'],{clearProps:'all'});}
+function renderSceneMedia(){
+  const s=scenes[selected], p=$('preview');
+  let media=p.querySelector('.preview-media');
+  if(media){if(media.tagName==='VIDEO')media.pause();media.remove();}
+  p.classList.toggle('has-media',!!s.mediaUrl);
+  if(s.mediaUrl){
+    media=document.createElement(s.mediaType==='video'?'video':'img');
+    media.className='preview-media';media.src=s.mediaUrl;
+    if(s.mediaType==='video'){media.autoplay=true;media.loop=true;media.muted=true;media.playsInline=true;}
+    media.alt=s.mediaName||'Scene media';p.prepend(media);
+  }
+  $('mediaStatus').textContent=s.mediaUrl?(s.mediaType==='video'?'VIDEO ADDED':'IMAGE ADDED'):'NO MEDIA';
+  $('mediaFileName').textContent=s.mediaName||'No file selected';
+}
 function updatePreview(animate=true){
   const s=scenes[selected];$('previewTitle').innerHTML=escapeHtml(s.title).replace(/\n/g,'<br>').replace(/ (OF|TO|THE) /g,' $1<br><i>');
   $('previewSubtitle').textContent=s.subtitle;$('previewKicker').textContent=s.kicker;$('previewIndex').textContent=s.index;
-  const p=$('preview');p.className='preview';resetPreview();
+  const p=$('preview');p.className='preview';renderSceneMedia();resetPreview();
   if(!animate)return;
   if(hasGsap()) animateScene(s.animation); else {p.classList.add('animate-'+s.animation);}
 }
@@ -48,7 +62,7 @@ function buildSequence(){
   let cursor=0;
   scenes.forEach((s,i)=>{
     const dur=Math.max(1,Number(s.duration)||1);
-    tl.call(()=>{selected=i;$('sceneHeading').value=s.title;$('sceneSub').value=s.subtitle;$('animationType').value=s.animation;$('editSceneLabel').textContent=`SCENE ${String(i+1).padStart(2,'0')}`;renderList();$('previewTitle').innerHTML=escapeHtml(s.title).replace(/\n/g,'<br>');$('previewSubtitle').textContent=s.subtitle;$('previewKicker').textContent=s.kicker;$('previewIndex').textContent=s.index;gsap.set(['#previewKicker','#previewTitle','#previewSubtitle','.preview-line','#previewIndex'],{clearProps:'all'});},{},cursor);
+    tl.call(()=>{selected=i;$('sceneHeading').value=s.title;$('sceneSub').value=s.subtitle;$('animationType').value=s.animation;$('editSceneLabel').textContent=`SCENE ${String(i+1).padStart(2,'0')}`;renderList();$('previewTitle').innerHTML=escapeHtml(s.title).replace(/\n/g,'<br>');$('previewSubtitle').textContent=s.subtitle;$('previewKicker').textContent=s.kicker;$('previewIndex').textContent=s.index;renderSceneMedia();gsap.set(['#previewKicker','#previewTitle','#previewSubtitle','.preview-line','#previewIndex'],{clearProps:'all'});},{},cursor);
     const titleType=s.animation;const titleFrom={rise:{y:60,opacity:0},wipe:{x:-90,opacity:0,clipPath:'inset(0 100% 0 0)'},zoom:{scale:.7,opacity:0},reveal:{y:22,filter:'blur(12px)',opacity:0}}[titleType]||{y:40,opacity:0};
     tl.fromTo('#previewKicker',{y:16,opacity:0},{y:0,opacity:1,duration:.55,ease:'power2.out'},cursor+.15)
       .fromTo('#previewTitle',titleFrom,{y:0,x:0,scale:1,clipPath:'inset(0 0% 0 0)',filter:'blur(0px)',opacity:1,duration:1.05,ease:'power3.out'},cursor+.35)
@@ -62,6 +76,15 @@ function buildSequence(){
   return tl;
 }
 $('applyBtn').addEventListener('click',()=>{scenes[selected].title=$('sceneHeading').value.trim()||'UNTITLED SCENE';scenes[selected].subtitle=$('sceneSub').value.trim();scenes[selected].animation=$('animationType').value;renderList();updatePreview(true);});
+$('sceneMedia').addEventListener('change',e=>{
+  const file=e.target.files&&e.target.files[0];if(!file)return;
+  if(!file.type.startsWith('image/')&&!file.type.startsWith('video/')){alert('Please choose an image or video file.');e.target.value='';return;}
+  if(file.size>80*1024*1024){alert('Please choose a file smaller than 80 MB for browser preview.');e.target.value='';return;}
+  const old=scenes[selected].mediaUrl;if(old)URL.revokeObjectURL(old);
+  scenes[selected].mediaUrl=URL.createObjectURL(file);scenes[selected].mediaName=file.name;scenes[selected].mediaType=file.type.startsWith('video/')?'video':'image';
+  updatePreview(false);
+});
+$('removeMediaBtn').addEventListener('click',()=>{const s=scenes[selected];if(s.mediaUrl)URL.revokeObjectURL(s.mediaUrl);s.mediaUrl=null;s.mediaName=null;s.mediaType=null;$('sceneMedia').value='';updatePreview(false);});
 $('prevBtn').addEventListener('click',()=>selectScene((selected-1+scenes.length)%scenes.length));
 $('nextBtn').addEventListener('click',()=>selectScene((selected+1)%scenes.length));
 $('playBtn').addEventListener('click',()=>updatePreview(true));
@@ -71,6 +94,6 @@ $('restartAllBtn').addEventListener('click',()=>{if(!hasGsap())return;stopSequen
 $('addSceneBtn').addEventListener('click',()=>{stopSequence();scenes.push({title:'NEW SCENE',subtitle:'Add your supporting line.',kicker:'NEW SEQUENCE',index:`${String(scenes.length+1).padStart(2,'0')} — NEW`,duration:8,animation:'reveal'});selectScene(scenes.length-1);});
 $('themeBtn').addEventListener('click',()=>document.body.classList.toggle('light'));
 $('projectTitle').addEventListener('input',e=>document.title=e.target.value+' · Motion Graphics Studio');
-$('downloadProjectBtn').addEventListener('click',()=>{const data={app:'Motion Graphics Studio AI',version:'0.2',project:{title:$('projectTitle').value,topic:$('projectTopic').value,duration:$('duration').value,style:$('style').value},scenes};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='motion-graphics-project.json';a.click();URL.revokeObjectURL(a.href);});
+$('downloadProjectBtn').addEventListener('click',()=>{const data={app:'Motion Graphics Studio AI',version:'0.3',project:{title:$('projectTitle').value,topic:$('projectTopic').value,duration:$('duration').value,style:$('style').value},scenes:scenes.map(({mediaUrl,...s})=>({...s,mediaIncludedInExport:false}))};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='motion-graphics-project.json';a.click();URL.revokeObjectURL(a.href);});
 if(hasGsap())$('gsapStatus').textContent='READY';else $('gsapStatus').textContent='OFFLINE';
 renderList();selectScene(0);

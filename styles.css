@@ -14,3 +14,17 @@
 @keyframes gridDrift{to{background-position:32px 32px}}
 body.light .timeline-panel{background:#f5f6f8}
 @media(max-width:390px){.timeline-actions{flex-wrap:wrap}.timeline-actions button{flex:1 1 28%}}
+
+
+/* Build 0.3 — scene media library */
+.preview-media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;opacity:.78;pointer-events:none}
+.preview.has-media{background:#090d14}
+.preview.has-media:before{background:linear-gradient(180deg,#080b1266 0%,#080b1280 48%,#080b12e8 100%)}
+.media-editor{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#111722}
+.media-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.media-status{font:9px "DM Mono",monospace;color:var(--mint);letter-spacing:.8px}
+#sceneMedia{font-size:11px;padding:10px}
+.media-buttons{display:flex;margin-top:9px}
+.media-buttons button{font-size:10px;padding:9px 12px}
+.media-file-name{font-size:10px;color:var(--muted);margin-top:8px;overflow-wrap:anywhere}
+body.light .media-editor{background:#f5f6f8}

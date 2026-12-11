@@ -1,16 +1,19 @@
-# Motion Graphics Studio AI — Build 0.2
+# Motion Graphics Studio AI — Build 0.3
 
-Mobile-first browser studio for planning and previewing vertical documentary reels.
+Mobile-first browser prototype for planning vertical documentary reels.
 
-## Build 0.2 features
-- GSAP-powered scene entrance animations (rise, wipe, zoom, reveal)
-- Full-sequence timeline using each scene duration
-- Play, pause, restart, previous/next and single-scene preview
-- Editable scene headline, supporting line and motion treatment
-- JSON project data export
+## Build 0.3 features
+- Scene storyboard and editable headlines / supporting lines
+- GSAP scene preview and sequence timeline
+- Per-scene image and video upload for local browser preview
+- Remove or replace scene media
+- JSON project metadata export
 
-## Deploy on GitHub Pages
-Upload `index.html`, `styles.css`, `app.js`, and `README.md` to the repository root. In Settings → Pages choose Deploy from a branch, `main`, `/(root)`, then Save.
+## Important limitations
+- Uploaded media uses temporary browser object URLs. It is not uploaded to a server and will need to be selected again after a reload or on another device.
+- JSON export stores scene metadata and media filenames, not the media binary.
+- This build does not generate AI images/video, voice-over, subtitles, or final MP4 files. Those require a secure backend and rendering service.
+- GSAP is loaded from a CDN, so an internet connection is required for GSAP animation.
 
-## Important
-GSAP is loaded from jsDelivr, so the browser needs an internet connection. AI media generation, ElevenLabs voice integration, and server-side FFmpeg MP4 export are not included in this build. Do not put API keys in browser JavaScript or GitHub.
+## Deploy
+Upload `index.html`, `styles.css`, `app.js`, and `README.md` to the root of the GitHub repository and commit the changes. GitHub Pages should publish from `main` / `/(root)`.
