@@ -1,45 +1,38 @@
-MOTION GRAPHICS STUDIO AI — BUILD 0.23
+MOTION GRAPHICS STUDIO AI — BUILD 0.24
 
-Build 0.23 continues the existing Build 0.21 project. It preserves the studio UI, AI/storyboard integrations, media uploads, mixed image/video sequence rendering, final audio mixing, SRT subtitles, animated scene titles and vector motion-graphics presets.
+Build 0.24 continues the Build 0.23 project and preserves the existing studio interface, AI/storyboard foundation, media upload, mixed image/video rendering, final audio mixing, SRT subtitle burn-in, animated titles, vector overlays, infographic bars and schematic route graphics.
 
-NEW IN 0.23 — ANIMATED INFOGRAPHIC BARS
-- Add an optional Marathi or English infographic title.
-- Enter four numeric values from 0 to 100.
-- FFmpeg renders a dark editorial chart panel with four gold bars that grow from left to right.
-- Values are rendered beside each bar.
-- The chart is composited into the final MP4 together with existing video, audio, subtitles, scene titles and vector presets.
-- The app does not invent agricultural statistics: enter only values verified by your own source.
+NEW IN 0.24 — CINEMATIC SCENE ENGINE
+- Camera motion applied during final MP4 rendering: static, slow zoom-in, slow zoom-out, pan-left and pan-right.
+- Selectable transitions between clips: crossfade, wipe-left/right, slide-left/right, circle reveal, diagonal reveal, smooth-left, pixel dissolve and radial reveal.
+- Adjustable transition duration from 0.2 to 1.5 seconds.
+- Motion and transitions are rendered by FFmpeg into the actual exported MP4.
+- Camera move is global for the whole sequence in this build; per-scene camera selection and keyframe curves are future work.
 
 FINAL EXPORT
 - Up to 8 uploaded image/video clips, up to 120 seconds total source duration.
-- 0.5-second crossfade between clips.
+- Configurable cinematic transition and camera move.
 - Voice-over, BGM and SFX mix with independent offsets and volume controls.
-- Optional SRT subtitles and animated per-scene title overlays.
-- Existing vector presets: lower-third, double frame, cyan scanline and gold corner brackets.
-- Optional four-bar animated infographic chart.
+- Optional SRT subtitles, animated per-scene titles, vector motion-graphics presets, infographic bars and schematic route/location panel.
 - Output: 1080x1920, 30 FPS, H.264 video + AAC audio.
 
 BACKEND REQUIREMENTS
 - Node.js 18+
-- FFmpeg with libx264, xfade, drawtext, drawbox, AAC encoder and subtitles/libass if SRT burn-in is used.
-- Noto Sans Devanagari font for Marathi titles and infographic heading. Set MGS_DEVANAGARI_FONT to the exact .ttf path if needed.
+- FFmpeg with libx264, xfade, zoompan, drawtext, drawbox and AAC encoder. Subtitles/libass is required only when SRT burn-in is used.
+- Noto Sans Devanagari font for Marathi text. Set MGS_DEVANAGARI_FONT to the exact .ttf path if needed.
 - Persistent writable generated/ directory.
 - Hosting must allow uploads up to 150 MB and long-running FFmpeg jobs.
 
-SECURITY
-- Keep API keys only in backend environment variables. Never commit .env or API keys to GitHub.
-- The chart values are user-entered; verify all market/agriculture data before publishing.
+DEPLOYMENT
+1. Back up the currently working Build 0.23 project.
+2. Extract this ZIP and copy the contents of mgs24/ into the existing repository root.
+3. Deploy the Node backend with npm start.
+4. Update the GitHub Pages frontend files.
+5. Keep provider API keys only in backend environment variables. Never commit .env.
+6. Check /api/render/capabilities and confirm build 0.24 and FFmpeg availability.
 
 LIMITATIONS
-- This is not yet a full export of the entire GSAP browser timeline or arbitrary SVG scene editor layers.
-- Infographic chart is a four-value bar chart; it is not a map or automatically researched dataset.
-- GitHub Pages alone cannot run Node.js or FFmpeg. A separate backend is required.
-
-
-BUILD 0.23 — ANIMATED LOCATION / ROUTE GRAPHICS
-- Adds an optional schematic route/location panel to the final MP4 renderer.
-- Enter a Marathi/English heading and 2–4 place labels in the Render Infrastructure panel.
-- Route connector, markers and labels reveal progressively during the video.
-- This is a stylized route/location graphic, NOT an official Maharashtra district-boundary map or surveyed geographic route.
-- Requires FFmpeg drawtext/drawbox and Noto Sans Devanagari font (MGS_DEVANAGARI_FONT can point to a .ttf file).
-- The map overlay is optional; omit its heading/locations to render without it.
+- This is not yet a complete export of arbitrary GSAP timeline/keyframes or all editor-created SVG layers.
+- Camera motion is selected once for the full sequence, not independently per scene.
+- GitHub Pages alone cannot run Node.js or FFmpeg; a separate backend is required.
+- Actual provider API availability depends on backend credentials and hosting configuration.

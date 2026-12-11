@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10131b"><title>Motion Graphics Studio AI · Build 0.23</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10131b"><title>Motion Graphics Studio AI · Build 0.24</title>
 <link rel="stylesheet" href="./styles.css"></head><body><div class="top">MOTION GRAPHICS STUDIO AI · BUILD 0.21</div><main class="shell">
 <section class="hero"><div class="eyebrow">CREATIVE PRODUCTION WORKSPACE</div><h1>Turn ideas into<br><em>moving stories.</em></h1><p>Build a scene-by-scene storyboard, edit Marathi narration, add your own footage and preview motion.</p></section>
 <section class="panel"><div class="heading"><div><div class="eyebrow">PROJECT BRIEF</div><h2>New production</h2></div><span class="status">LOCAL DRAFT</span></div>
@@ -150,7 +150,7 @@
 
 <section class="panel" id="renderStudio">
 <div class="heading"><div><div class="eyebrow">PHASE 5 · RENDER FOUNDATION</div><h2>Render infrastructure</h2></div><span class="status" id="ffmpegStatus">NOT CHECKED</span></div>
-<p>Check whether FFmpeg is installed on the backend and upload source media to its persistent render-assets folder. Build 0.23 renders image/video, voice-over, BGM, SFX and optional SRT subtitles burned into the final MP4. Subtitles use a clean Devanagari-friendly caption style; full GSAP/SVG scene-layer export remains future work.</p>
+<p>Check whether FFmpeg is installed on the backend and upload source media to its persistent render-assets folder. Build 0.24 adds selectable cinematic transitions and camera movement to final MP4 rendering, alongside audio, subtitles and motion overlays. Subtitles use a clean Devanagari-friendly caption style; full GSAP/SVG scene-layer export remains future work.</p>
 <div class="buttons"><button class="secondary" id="checkFfmpeg" type="button">↻ Check FFmpeg</button></div>
 <div class="feedback" id="ffmpegInfo">Connect the Node backend, then check FFmpeg availability. GitHub Pages alone cannot run FFmpeg.</div>
 <label>Upload image / video / audio asset (max 150 MB)</label><input id="renderAssetFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,audio/mpeg,audio/wav,audio/mp4,audio/ogg,.srt,text/plain">
@@ -161,7 +161,12 @@
 <label>Mixed sequence filenames (one uploaded image or video per line, max 8)</label><textarea id="renderSequenceNames" rows="4" placeholder="Uploaded JPG / PNG / WebP / MP4 / MOV / WebM filenames appear here."></textarea>
 <label>Seconds per sequence clip (videos loop or trim to this duration)</label><input id="renderSequenceDuration" type="number" min="1" max="30" value="5">
 <div class="buttons"><button class="primary" id="renderSequenceMp4" type="button">▶ Render mixed image + video MP4</button></div>
-<div class="feedback" id="sequenceRenderInfo">Build 0.23: use Final MP4 below to mix audio and optionally burn SRT captions into the video.</div>
+<div class="feedback" id="sequenceRenderInfo">Build 0.24: choose a camera move and cinematic transition in Final MP4 below to mix audio and optionally burn SRT captions into the video.</div>
+<div class="subheading"><h3>Cinematic scene engine · Build 0.24</h3></div>
+<p>Apply a camera move to each clip and choose the transition between clips in the final MP4.</p>
+<div class="grid2"><div><label>Camera motion</label><select id="finalCameraMotion"><option value="none">Static camera</option><option value="slow-zoom-in">Slow cinematic zoom in</option><option value="slow-zoom-out">Slow cinematic zoom out</option><option value="pan-left">Pan left</option><option value="pan-right">Pan right</option></select></div><div><label>Scene transition</label><select id="finalSceneTransition"><option value="fade">Crossfade</option><option value="wipeleft">Wipe left</option><option value="wiperight">Wipe right</option><option value="slideleft">Slide left</option><option value="slideright">Slide right</option><option value="circleopen">Circle reveal</option><option value="diagtl">Diagonal reveal</option><option value="smoothleft">Smooth left</option><option value="pixelize">Pixel dissolve</option><option value="radial">Radial reveal</option></select></div></div>
+<label>Transition duration (seconds)</label><input id="finalTransitionDuration" type="number" min="0.2" max="1.5" step="0.1" value="0.6">
+<p class="hint">Camera movement is rendered by FFmpeg into the exported video. A single camera move applies to all clips in this build; per-scene camera selection is planned for a later build.</p>
 <div class="subheading"><h3>Final audio + video export</h3></div>
 <p>Upload audio files using the uploader above. Copy their UUID filenames from the upload confirmation into the matching track field. Voice and SFX play once; BGM can loop to cover the full video.</p>
 <label>Voice-over filename (optional)</label><input id="finalVoiceName" type="text" placeholder="UUID.mp3 / UUID.wav / UUID.m4a">
@@ -192,7 +197,7 @@
 <div class="feedback" id="basicRenderInfo">Basic export: silent H.264 · 1080 × 1920 · 30 FPS. Maximum 8 images and 120 seconds total.</div>
 <div id="basicRenderResult" hidden><video id="basicRenderVideo" controls playsinline style="width:100%;max-height:420px;border-radius:12px;background:#080b12"></video><a id="basicRenderDownload" class="secondary" download="mgs-basic-render.mp4" href="#" style="display:inline-block;text-decoration:none;padding:9px 12px;border-radius:9px;margin-top:8px">Download rendered MP4</a></div>
 </section>
-<section class="panel"><div class="eyebrow">OUTPUT STATUS</div><h2>Production status</h2><p>AI storyboard and image generation use the secure backend. AI video generation uses Runway Dev when RUNWAYML_API_SECRET is configured. ElevenLabs scene voice-over and Whisper timestamped transcription are available in the Audio Studio. Sound tracks can be previewed locally; Build 0.23 adds final H.264 + AAC export with voice-over, BGM, SFX and optional burned-in SRT subtitles. Build 0.23 adds animated scene-title overlays (fade, rise, zoom and word reveal); complex SVG/GSAP scene layers remain future work. Project JSON stores generated media URLs; scene-editor uploads remain browser-local unless uploaded in Render Infrastructure.</p><button class="secondary full" id="export">Download project JSON</button></section>
+<section class="panel"><div class="eyebrow">OUTPUT STATUS</div><h2>Production status</h2><p>AI storyboard and image generation use the secure backend. AI video generation uses Runway Dev when RUNWAYML_API_SECRET is configured. ElevenLabs scene voice-over and Whisper timestamped transcription are available in the Audio Studio. Sound tracks can be previewed locally; Build 0.24 adds camera motion and selectable transitions to final H.264 + AAC export with voice-over, BGM, SFX and optional burned-in SRT subtitles. Build 0.24 adds animated scene-title overlays (fade, rise, zoom and word reveal); complex SVG/GSAP scene layers remain future work. Project JSON stores generated media URLs; scene-editor uploads remain browser-local unless uploaded in Render Infrastructure.</p><button class="secondary full" id="export">Download project JSON</button></section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script><script src="./app.js"></script>
 </body></html>

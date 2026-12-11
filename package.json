@@ -1,8 +1,8 @@
 {
   "name": "motion-graphics-studio-ai",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "private": true,
-  "description": "Mobile-first motion graphics studio \u2014 final MP4 audio/video, subtitles, titles, vector overlays, infographic charts and animated schematic route graphics",
+  "description": "Mobile-first motion graphics studio \u2014 cinematic camera motion, selectable scene transitions, final MP4 audio/video, subtitles, titles, vector overlays, infographic charts and schematic route graphics",
   "scripts": {
     "start": "node server.js"
   },
