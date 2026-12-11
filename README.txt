@@ -1,7 +1,7 @@
 MOTION GRAPHICS STUDIO AI — BUILD 0.7
 =====================================
 
-Build 0.7 continues from the supplied Build 0.6.1 source. Existing dashboard, storyboard draft, scene editor, media preview, motion styles, sequence preview, backend health check and JSON export are retained.
+Build 0.8 continues from the supplied Build 0.6.1 source. Existing dashboard, storyboard draft, scene editor, media preview, motion styles, sequence preview, backend health check and JSON export are retained.
 
 NEW IN BUILD 0.7 — PHASE 2
 - Per-scene keyframe editor for headline, supporting line, kicker, scene index and glow orb layers.
@@ -24,3 +24,10 @@ RUN LOCALLY
 
 DEPLOYMENT
 See DEPLOYMENT.md. Do not put API keys in frontend files or commit .env.
+
+BUILD 0.8 ADDITIONS
+- SVG infographic presets: orbit, process flow, growth bars, root network and target rings.
+- SVG animation modes: path draw, sequential build, pulse, rotate and shape/ring reveal.
+- Scene-specific SVG preset, animation mode and accent colour are included in Project JSON.
+- Additional cinematic transitions: circle reveal, diagonal wipe, blur dissolve and 3D flip.
+- SVG and transition features are browser preview features; MP4 export is not included.

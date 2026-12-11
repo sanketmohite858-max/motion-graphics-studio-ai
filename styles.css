@@ -5,3 +5,6 @@
 
 /* Build 0.7 keyframe editor */
 .keyframe-list{display:grid;gap:7px;margin-top:12px}.keyframe-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#111823;font-size:11px}.keyframe-item strong{color:var(--gold)}.keyframe-item button{padding:7px 9px}.keyframe-list p{margin:5px 0}.panel input[type=range]{padding:0;accent-color:var(--gold)}
+
+/* Build 0.8 SVG motion graphics */
+#svgArt{transform-box:fill-box;transform-origin:center;filter:drop-shadow(0 0 8px #e4bd7b44)}#svgArt .svg-ring{fill:none;stroke:currentColor;opacity:.8}#svgArt .svg-path{fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}#svgArt .svg-box{fill:#101620cc;stroke:currentColor;stroke-width:3}#svgArt .svg-bar{fill:currentColor;opacity:.55;stroke:none}#svgArt .svg-node{stroke:currentColor}#motionSvg{color:#e4bd7b}#svgArt *{vector-effect:non-scaling-stroke}
