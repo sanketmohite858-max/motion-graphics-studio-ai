@@ -1,4 +1,4 @@
-# Build 0.20 deployment
+# Build 0.21 deployment
 
 ## Backend requirements
 - Node.js 18+
@@ -26,3 +26,5 @@
 
 ## Limitations
 The exported MP4 includes the selected clip sequence, audio tracks, optional SRT captions and optional per-clip text titles. It does not yet export the full GSAP browser timeline, SVG motion layers, arbitrary keyframes, or all scene-editor overlays. GitHub Pages alone cannot run Node or FFmpeg.
+
+Build 0.21 adds FFmpeg vector motion-graphics presets to final MP4 export: lower-third panel, double frame, cyan scanline and antique-gold corner brackets. These are composited per scene with drawbox filters. Requires an FFmpeg build with drawbox support.

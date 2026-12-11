@@ -1,4 +1,4 @@
-// MOTION GRAPHICS STUDIO AI — Build 0.20
+// MOTION GRAPHICS STUDIO AI — Build 0.21
 // Secure server-side OpenAI Responses API integration. API keys never reach the browser.
 const http = require('node:http');
 const fs = require('node:fs');
@@ -343,7 +343,7 @@ async function renderBasicStill(req,res,headers) {
   try {
     await execFileAsync('ffmpeg',args,{timeout:180000,maxBuffer:4*1024*1024});
     const st=await fs.promises.stat(outputPath);
-    return send(res,201,{ok:true,build:'0.20',filename:outputName,url:'/generated/videos/'+outputName,size:st.size,duration:totalDuration,width:1080,height:1920,fps:30,videoCodec:'H.264',audioIncluded:false,message:'Basic still-image MP4 rendered successfully. Audio, transitions and animated overlays are not included in this build.'},headers);
+    return send(res,201,{ok:true,build:'0.21',filename:outputName,url:'/generated/videos/'+outputName,size:st.size,duration:totalDuration,width:1080,height:1920,fps:30,videoCodec:'H.264',audioIncluded:false,message:'Basic still-image MP4 rendered successfully. Audio, transitions and animated overlays are not included in this build.'},headers);
   } catch(err) {
     await fs.promises.rm(outputPath,{force:true}).catch(()=>{});
     return send(res,500,{error:'render_failed',message:String(err.stderr||err.message||'FFmpeg render failed.').slice(-1200)},headers);
@@ -387,7 +387,7 @@ async function renderMixedSequence(req,res,headers) {
   try {
     await execFileAsync('ffmpeg',args,{timeout:240000,maxBuffer:5*1024*1024});
     const st=await fs.promises.stat(outputPath);
-    return send(res,201,{ok:true,build:'0.20',filename:outputName,url:'/generated/videos/'+outputName,size:st.size,duration:outputDuration,width:1080,height:1920,fps:30,videoCodec:'H.264',audioIncluded:false,transition:'0.5s fade between clips',clipCount:inputs.length,message:'Mixed image/video sequence rendered. Source clip audio is not included.'},headers);
+    return send(res,201,{ok:true,build:'0.21',filename:outputName,url:'/generated/videos/'+outputName,size:st.size,duration:outputDuration,width:1080,height:1920,fps:30,videoCodec:'H.264',audioIncluded:false,transition:'0.5s fade between clips',clipCount:inputs.length,message:'Mixed image/video sequence rendered. Source clip audio is not included.'},headers);
   } catch(err) {
     await fs.promises.rm(outputPath,{force:true}).catch(()=>{});
     return send(res,500,{error:'sequence_render_failed',message:String(err.stderr||err.message||'FFmpeg sequence render failed.').slice(-1500)},headers);
@@ -395,7 +395,7 @@ async function renderMixedSequence(req,res,headers) {
 }
 
 
-// Build 0.20 — final MP4 render with audio, SRT captions and animated scene-title overlays.
+// Build 0.21 — final MP4 render with audio, SRT captions and animated scene-title overlays.
 async function renderFinalMix(req,res,headers) {
   const ffmpeg=await ffmpegStatus();
   if(!ffmpeg.available) return send(res,503,{error:'ffmpeg_unavailable',message:'FFmpeg is not installed on this backend host.'},headers);
@@ -434,6 +434,7 @@ async function renderFinalMix(req,res,headers) {
   const titleAnimation=['fade','rise','zoom','word'].includes(titleOverlay?.animation)?titleOverlay.animation:'fade';
   const titlePosition=['top','center','bottom'].includes(titleOverlay?.position)?titleOverlay.position:'center';
   const activeTitles=titleLines.some(Boolean)?titleLines:null;
+  const motionGraphics=['none','lower-third','frame','scanline','corners'].includes(body.motionGraphics)?body.motionGraphics:'none';
   if(body.subtitles && body.subtitles.filename) {
     const filename=String(body.subtitles.filename);
     if(!/^[0-9a-f-]{36}\.srt$/i.test(filename)) return send(res,400,{error:'invalid_subtitle_name',message:'Invalid SRT subtitle filename.'},headers);
@@ -500,12 +501,46 @@ async function renderFinalMix(req,res,headers) {
       videoLabel=outputLabel;
     }
   }
+  // Build 0.21 — per-scene compositing overlays, rendered by FFmpeg drawbox.
+  // Presets are intentionally vector primitives so no external SVG/font asset is required.
+  if(motionGraphics!=='none'){
+    let cumulativeOverlay=0;
+    for(let i=0;i<inputs.length;i++){
+      const from=Math.max(0,cumulativeOverlay-0.5*i);
+      const to=Math.min(outputDuration,from+inputs[i].duration);
+      const enable=`between(t\\,${from.toFixed(3)}\\,${to.toFixed(3)})`;
+      const addBox=(expr)=>{const label=`vmg${++motionGraphicsIndex}`;filters+=`;[${videoLabel}]${expr}:enable='${enable}'[${label}]`;videoLabel=label;};
+      if(i===0) var motionGraphicsIndex=0;
+      if(motionGraphics==='lower-third'){
+        addBox("drawbox=x=54:y=ih-360:w=972:h=220:color=black@0.48:t=fill");
+        addBox("drawbox=x=54:y=ih-360:w=10:h=220:color=0xD7B56D@0.98:t=fill");
+        addBox("drawbox=x=90:y=ih-158:w=650:h=3:color=white@0.72:t=fill");
+      } else if(motionGraphics==='frame'){
+        addBox("drawbox=x=34:y=34:w=iw-68:h=ih-68:color=0xD7B56D@0.92:t=5");
+        addBox("drawbox=x=52:y=52:w=iw-104:h=ih-104:color=white@0.38:t=2");
+      } else if(motionGraphics==='scanline'){
+        const label=`vmg${++motionGraphicsIndex}`;
+        filters+=`;[${videoLabel}]drawbox=x=0:y='mod(t*420\\,ih)':w=iw:h=5:color=0x55DDF2@0.62:t=fill:enable='${enable}'[${label}]`;
+        videoLabel=label;
+      } else if(motionGraphics==='corners'){
+        addBox("drawbox=x=52:y=52:w=150:h=5:color=0xD7B56D@0.95:t=fill");
+        addBox("drawbox=x=52:y=52:w=5:h=150:color=0xD7B56D@0.95:t=fill");
+        addBox("drawbox=x=iw-202:y=52:w=150:h=5:color=0xD7B56D@0.95:t=fill");
+        addBox("drawbox=x=iw-57:y=52:w=5:h=150:color=0xD7B56D@0.95:t=fill");
+        addBox("drawbox=x=52:y=ih-57:w=150:h=5:color=0xD7B56D@0.95:t=fill");
+        addBox("drawbox=x=52:y=ih-202:w=5:h=150:color=0xD7B56D@0.95:t=fill");
+        addBox("drawbox=x=iw-202:y=ih-57:w=150:h=5:color=0xD7B56D@0.95:t=fill");
+        addBox("drawbox=x=iw-57:y=ih-202:w=5:h=150:color=0xD7B56D@0.95:t=fill");
+      }
+      cumulativeOverlay+=inputs[i].duration;
+    }
+  }
   args.push('-filter_complex',filters,'-map',`[${videoLabel}]`,'-map','[aout]','-c:v','libx264','-preset','veryfast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-ar','44100','-t',String(outputDuration),'-movflags','+faststart','-y',outputPath);
   try {
     await execFileAsync('ffmpeg',args,{timeout:300000,maxBuffer:6*1024*1024});
     const st=await fs.promises.stat(outputPath);
     if(titleTempDir) await fs.promises.rm(titleTempDir,{recursive:true,force:true}).catch(()=>{});
-    return send(res,201,{ok:true,build:'0.20',filename:outputName,url:'/generated/videos/'+outputName,size:st.size,duration:outputDuration,width:1080,height:1920,fps:30,videoCodec:'H.264',audioCodec:'AAC',audioIncluded:true,tracks:trackSpecs.map(t=>t.key),clipCount:inputs.length,transition:'0.5s fade between clips',subtitlesBurned:Boolean(subtitleFile),subtitleStyle:subtitleFile?subtitleStyle:null,titleOverlays:Boolean(activeTitles),titleAnimation:activeTitles?titleAnimation:null,message:'Final MP4 rendered with audio, optional SRT subtitles and animated scene titles.'},headers);
+    return send(res,201,{ok:true,build:'0.21',filename:outputName,url:'/generated/videos/'+outputName,size:st.size,duration:outputDuration,width:1080,height:1920,fps:30,videoCodec:'H.264',audioCodec:'AAC',audioIncluded:true,tracks:trackSpecs.map(t=>t.key),clipCount:inputs.length,transition:'0.5s fade between clips',subtitlesBurned:Boolean(subtitleFile),subtitleStyle:subtitleFile?subtitleStyle:null,titleOverlays:Boolean(activeTitles),titleAnimation:activeTitles?titleAnimation:null,motionGraphics, message:'Final MP4 rendered with audio, optional SRT subtitles, animated scene titles and vector motion-graphics overlays.'},headers);
   } catch(err) { await fs.promises.rm(outputPath,{force:true}).catch(()=>{}); if(titleTempDir) await fs.promises.rm(titleTempDir,{recursive:true,force:true}).catch(()=>{}); return send(res,500,{error:'final_render_failed',message:String(err.stderr||err.message||'FFmpeg final render failed.').slice(-1800)},headers); }
 }
 
@@ -515,8 +550,8 @@ const server = http.createServer(async (req,res) => {
   const headers = corsHeaders(origin);
   if (origin && ALLOWED_ORIGIN && origin !== ALLOWED_ORIGIN) return send(res,403,{error:'origin_not_allowed',message:'This website origin is not allowed to use the AI backend.'});
   if (req.method === 'OPTIONS' && url.pathname.startsWith('/api/')) { res.writeHead(204,headers); return res.end(); }
-  if (req.method === 'GET' && url.pathname === '/api/health') { const ffmpeg=await ffmpegStatus(); return send(res,200,{ app:'MOTION GRAPHICS STUDIO AI',build:'0.20',status:'ok',ffmpegAvailable:ffmpeg.available,aiProviderConfigured:Boolean(process.env.OPENAI_API_KEY),aiGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),imageGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),videoGenerationEnabled:Boolean(process.env.RUNWAYML_API_SECRET),videoProvider:'Runway Dev',videoModel:RUNWAY_MODEL,imageModel:OPENAI_IMAGE_MODEL,model:OPENAI_MODEL,elevenLabsConfigured:Boolean(process.env.ELEVENLABS_API_KEY),transcriptionConfigured:Boolean(process.env.OPENAI_API_KEY),audioStudioEnabled:Boolean(process.env.ELEVENLABS_API_KEY&&process.env.OPENAI_API_KEY),renderInfrastructure:true },headers); }
-  if (req.method === 'GET' && url.pathname === '/api/render/capabilities') { const ffmpeg=await ffmpegStatus(); return send(res,200,{ok:true,build:'0.20',ffmpeg,assetUpload:{enabled:true,maxBytes:MAX_RENDER_ASSET,allowedExtensions:[...RENDER_EXTENSIONS]},rendering:{enabled:ffmpeg.available,basicStillImages:true,mixedImageVideoSequence:true,finalAudioVideoMix:true,burnedInSrtSubtitles:true,animatedSceneTitleOverlays:true,titleAnimations:['fade','rise','zoom','word'],maxClips:8,maxDurationSeconds:120,output:'1080x1920 H.264 30fps + AAC audio',audio:true}},headers); }
+  if (req.method === 'GET' && url.pathname === '/api/health') { const ffmpeg=await ffmpegStatus(); return send(res,200,{ app:'MOTION GRAPHICS STUDIO AI',build:'0.21',status:'ok',ffmpegAvailable:ffmpeg.available,aiProviderConfigured:Boolean(process.env.OPENAI_API_KEY),aiGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),imageGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),videoGenerationEnabled:Boolean(process.env.RUNWAYML_API_SECRET),videoProvider:'Runway Dev',videoModel:RUNWAY_MODEL,imageModel:OPENAI_IMAGE_MODEL,model:OPENAI_MODEL,elevenLabsConfigured:Boolean(process.env.ELEVENLABS_API_KEY),transcriptionConfigured:Boolean(process.env.OPENAI_API_KEY),audioStudioEnabled:Boolean(process.env.ELEVENLABS_API_KEY&&process.env.OPENAI_API_KEY),renderInfrastructure:true },headers); }
+  if (req.method === 'GET' && url.pathname === '/api/render/capabilities') { const ffmpeg=await ffmpegStatus(); return send(res,200,{ok:true,build:'0.21',ffmpeg,assetUpload:{enabled:true,maxBytes:MAX_RENDER_ASSET,allowedExtensions:[...RENDER_EXTENSIONS]},rendering:{enabled:ffmpeg.available,basicStillImages:true,mixedImageVideoSequence:true,finalAudioVideoMix:true,burnedInSrtSubtitles:true,animatedSceneTitleOverlays:true,vectorMotionGraphics:true,motionGraphicsPresets:['none','lower-third','frame','scanline','corners'],titleAnimations:['fade','rise','zoom','word'],maxClips:8,maxDurationSeconds:120,output:'1080x1920 H.264 30fps + AAC audio',audio:true}},headers); }
   if (req.method === 'POST' && url.pathname === '/api/render/assets') return uploadRenderAsset(req,res,headers,url);
   if (req.method === 'POST' && url.pathname === '/api/render/basic') return renderBasicStill(req,res,headers);
   if (req.method === 'POST' && url.pathname === '/api/render/sequence') return renderMixedSequence(req,res,headers);
@@ -535,4 +570,4 @@ const server = http.createServer(async (req,res) => {
   if (!filePath.startsWith(ROOT + path.sep)) return send(res,403,{error:'forbidden'});
   fs.readFile(filePath,(err,data)=>{ if(err){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'});return res.end('Not found');} res.writeHead(200,{'Content-Type':MIME[path.extname(filePath)]||'application/octet-stream','X-Content-Type-Options':'nosniff'}); if(req.method==='HEAD')return res.end();res.end(data); });
 });
-server.listen(PORT,HOST,()=>console.log(`Motion Graphics Studio AI Build 0.20 running on ${HOST}:${PORT}`));
+server.listen(PORT,HOST,()=>console.log(`Motion Graphics Studio AI Build 0.21 running on ${HOST}:${PORT}`));

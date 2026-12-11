@@ -1,8 +1,8 @@
-MOTION GRAPHICS STUDIO AI — BUILD 0.20
+MOTION GRAPHICS STUDIO AI — BUILD 0.21
 
-Build 0.20 continues the existing project from Build 0.19. It preserves the mobile studio, AI/storyboard tools, image/video sequence renderer, audio mixing and optional SRT burn-in. New in this build: animated scene-title text is rendered directly into the final MP4.
+Build 0.21 continues the existing project from Build 0.19. It preserves the mobile studio, AI/storyboard tools, image/video sequence renderer, audio mixing and optional SRT burn-in. New in this build: animated scene-title text is rendered directly into the final MP4.
 
-NEW IN 0.20 — ANIMATED SCENE TITLES
+NEW IN 0.21 — ANIMATED SCENE TITLES
 - Enter up to 8 title lines, one for each clip in the same order as the sequence list.
 - Four title animations: Fade reveal, Cinematic rise, Zoom reveal and Word-by-word reveal.
 - Three positions: Upper area, Center and Lower area.
@@ -42,3 +42,5 @@ API
 
 SECURITY
 - Uploads are UUID-named and stored under generated/render-assets. Do not expose provider API keys in frontend code or commit .env files.
+
+Build 0.21 adds FFmpeg vector motion-graphics presets to final MP4 export: lower-third panel, double frame, cyan scanline and antique-gold corner brackets. These are composited per scene with drawbox filters. Requires an FFmpeg build with drawbox support.
