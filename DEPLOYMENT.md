@@ -1,4 +1,4 @@
-# Build 0.18 deployment
+# Build 0.19 deployment
 
 ## Backend
 - Node.js 18+
@@ -19,3 +19,7 @@ Upload `index.html`, `app.js`, `styles.css` and supporting project files to the 
 5. Render final MP4. The backend returns a playable/downloadable H.264 + AAC MP4.
 
 Do not commit `.env` or API keys. GitHub Pages alone cannot run Node or FFmpeg.
+
+
+### Subtitle rendering requirements
+Install FFmpeg with `libass` / `subtitles` filter support and install Noto Sans Devanagari fonts on the backend host for Marathi captions. Upload `.srt` files through the existing Render Infrastructure uploader. The renderer accepts only UUID-named SRT assets created by that uploader.

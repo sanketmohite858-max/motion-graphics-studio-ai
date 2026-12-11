@@ -1,8 +1,8 @@
 {
   "name": "motion-graphics-studio-ai",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "private": true,
-  "description": "Mobile-first motion graphics studio \u2014 final H.264 video and AAC audio rendering with FFmpeg",
+  "description": "Mobile-first motion graphics studio \u2014 final H.264/AAC rendering with SRT subtitle burn-in",
   "scripts": {
     "start": "node server.js"
   },

@@ -1,8 +1,8 @@
-MOTION GRAPHICS STUDIO AI — BUILD 0.18
+MOTION GRAPHICS STUDIO AI — BUILD 0.19
 
-Build 0.18 continues Build 0.17. It preserves the mobile studio, AI/storyboard and image/video sequence features, and adds final FFmpeg audio/video composition.
+Build 0.19 continues Build 0.17. It preserves the mobile studio, AI/storyboard and image/video sequence features, and adds final FFmpeg audio/video composition.
 
-NEW IN 0.18
+NEW IN 0.19
 - Final MP4 endpoint: POST /api/render/final
 - Combines up to 8 uploaded still-image/video clips with 0.5-second fade transitions.
 - Mixes optional uploaded Voice-over, BGM and SFX tracks.
@@ -27,3 +27,11 @@ IMPORTANT LIMITATIONS
 - Browser preview and exported MP4 are different; final MP4 is rendered on the Node + FFmpeg backend.
 - Hosting must allow persistent disk storage, uploads up to 150 MB, and long-running FFmpeg processes.
 - GitHub Pages is frontend hosting only; it cannot run this renderer.
+
+BUILD 0.19 SUBTITLE BURN-IN
+1. Upload an SRT subtitle file using the Render Infrastructure uploader. The uploaded UUID filename is copied into the SRT field.
+2. Select Classic, Yellow or Boxed caption appearance.
+3. Enter your sequence clip filenames and audio track filenames, then render the final MP4.
+4. SRT timing is used as supplied; edit subtitle timing before upload if needed.
+Backend requirements: FFmpeg with the subtitles/libass filter and Noto Sans Devanagari fonts for best Marathi glyph coverage. If these are missing, audio/video rendering without subtitles still works; subtitle render will return an FFmpeg error.
+Limitations: SRT captions are timed caption blocks, not per-word karaoke highlighting. Animated title/SVG layers and automatic scene-editor project rendering are not included.
