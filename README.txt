@@ -1,44 +1,29 @@
-MOTION GRAPHICS STUDIO AI — BUILD 0.17
-PHASE 5: MIXED IMAGE + VIDEO SEQUENCE RENDERING
+MOTION GRAPHICS STUDIO AI — BUILD 0.18
 
-CONTINUES THE EXISTING PROJECT
-Build 0.17 continues Build 0.16 and retains the existing dashboard, scene editor, GSAP/SVG motion tools, AI storyboard/image/video integrations, ElevenLabs/Whisper audio tools, audio timeline preview, backend asset upload, FFmpeg checks and basic still-image MP4 export.
+Build 0.18 continues Build 0.17. It preserves the mobile studio, AI/storyboard and image/video sequence features, and adds final FFmpeg audio/video composition.
 
-NEW IN BUILD 0.17
-- Render a sequence containing up to 8 uploaded JPG, JPEG, PNG, WebP, MP4, MOV or WebM assets.
-- Images are held for the chosen clip duration.
-- Video clips are looped or trimmed to the chosen duration.
-- 0.5-second fade transitions are applied between adjacent clips.
-- Vertical output: 1080x1920, 30 FPS, H.264 MP4.
-- Preview and download the rendered MP4.
-- New backend endpoint: POST /api/render/sequence.
-- Existing still-image endpoint remains: POST /api/render/basic.
+NEW IN 0.18
+- Final MP4 endpoint: POST /api/render/final
+- Combines up to 8 uploaded still-image/video clips with 0.5-second fade transitions.
+- Mixes optional uploaded Voice-over, BGM and SFX tracks.
+- Per-track start offset and volume; shared audio fade-in/fade-out; optional BGM looping.
+- Output: H.264, 1080x1920, 30 FPS + AAC 192 kbps.
+- Maximum 120 seconds total source duration.
 
-HOW TO USE
-1. Upload source images or video clips in Render Infrastructure.
-2. Check that each uploaded media filename is added to the Mixed sequence filenames box.
-3. Put filenames in the required order, one per line (up to 8).
-4. Set seconds per clip (1–30 seconds).
-5. Press Render mixed image + video MP4.
-6. Preview and download the result.
+SETUP
+1. Use Node.js 18 or newer and FFmpeg with libx264, xfade and AAC support.
+2. Run npm start.
+3. Configure provider API keys only as backend environment variables. Never put secrets in GitHub frontend files.
+4. In Render Infrastructure, upload image/video clips and audio files.
+5. Copy UUID filenames shown after each upload into the relevant fields.
+6. Put image/video UUID filenames one per line in Mixed sequence filenames. Set seconds per clip.
+7. Set voice/BGM/SFX offsets and volumes, then press Render final MP4 with audio.
 
-LIMITATIONS
-- This sequence export is silent. Source video audio is not retained.
-- BGM, SFX, voice-over, subtitle burn-in, animated text, GSAP/SVG overlays and scene-editor transitions are not rendered into this output yet.
-- This is a clip-sequence renderer, not yet a full automatic renderer for the complete project JSON.
-- Requires Node.js 18+, FFmpeg with libx264 and xfade support, and writable persistent storage on the backend.
-- Upload limit remains 150 MB per asset; sequence limit is 8 clips and 120 seconds total source duration.
-- GitHub Pages cannot run FFmpeg; deploy server.js to a Node backend host.
-- Provider API keys must remain backend environment variables and must never be committed to GitHub.
-
-DEPLOYMENT
-1. Back up the working Build 0.16 files.
-2. Extract this ZIP. Upload index.html, app.js and styles.css to the GitHub Pages repository root.
-3. Deploy server.js, package.json and the generated/ storage folder to the existing Node backend host.
-4. Keep ALLOWED_ORIGIN set to the exact GitHub Pages origin.
-5. Keep OPENAI_API_KEY, ELEVENLABS_API_KEY and RUNWAYML_API_SECRET only in backend environment variables.
-6. Restart/redeploy the backend, open the app, connect backend, upload media and test a mixed sequence.
-
-RUN LOCALLY
-npm start
-Open http://localhost:8787
+IMPORTANT LIMITATIONS
+- Only audio files uploaded to generated/render-assets are accepted by final renderer.
+- Voice and SFX play once; BGM can loop. Shared fade settings apply to all selected tracks.
+- This build does not yet burn animated text/SVG overlays or subtitles into the final MP4.
+- Scene-editor local preview audio is not automatically uploaded; upload its audio file separately.
+- Browser preview and exported MP4 are different; final MP4 is rendered on the Node + FFmpeg backend.
+- Hosting must allow persistent disk storage, uploads up to 150 MB, and long-running FFmpeg processes.
+- GitHub Pages is frontend hosting only; it cannot run this renderer.
