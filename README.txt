@@ -1,33 +1,44 @@
-MOTION GRAPHICS STUDIO AI — BUILD 0.12
-======================================
+MOTION GRAPHICS STUDIO AI — BUILD 0.13
+Phase 4: Audio Studio
 
-Build 0.12 continues from the uploaded Build 0.11 source. It retains the storyboard, scene editor, media preview, GSAP motion styles, keyframes, SVG graphics, transitions, layer controls, AI storyboard and AI image integration.
+WHAT'S INCLUDED
+- Retains the Build 0.12 Studio interface, scene editor, GSAP/SVG motion preview, scene transitions, AI storyboard, AI image and Runway video workflows.
+- ElevenLabs scene-by-scene text-to-speech. The user supplies a valid ElevenLabs Voice ID; the app does not assume a particular Marathi voice ID.
+- Generated MP3 files are saved by the backend under generated/audio/ and attached to the selected scene.
+- OpenAI Whisper file transcription for uploaded audio, including segment timestamps.
+- SRT subtitle download using Whisper segment timing.
+- Local background-music and sound-effect preview with independent volume controls.
+- Audio narration, generated audio URL, transcript and Whisper segments are included in Project JSON.
 
-NEW — PHASE 3: AI VIDEO PRODUCTION
-- Adds POST /api/video and GET /api/video/:taskId using the official Runway Dev API.
-- Supports text-to-video and image-to-video for the selected scene.
-- Image-to-video uses an AI-generated image already stored in this backend's ./generated folder. Browser-only local file URLs cannot be sent to the provider.
-- Uses Seedance 2.5 (`seedance2_5`) through Runway Dev; portrait 720:1280 or landscape 1280:720; 5 or 10 seconds.
-- Generation is asynchronous. The frontend polls the task status at 5-second intervals.
-- On success, the backend downloads the provider's temporary result URL and saves an MP4 under ./generated/videos.
-- Runway API key remains server-side in RUNWAYML_API_SECRET.
+REQUIREMENTS
+- Node.js 18 or newer.
+- OPENAI_API_KEY for AI storyboard, image generation and Whisper transcription.
+- ELEVENLABS_API_KEY for text-to-speech.
+- RUNWAYML_API_SECRET for the existing AI video generation feature.
+- The separately hosted backend must have persistent writable storage for generated/ and enough disk space.
 
 SETUP
-1. Deploy the Node backend (Node 18+).
-2. Set RUNWAYML_API_SECRET in the backend hosting environment. Never put it in GitHub Pages, HTML, app.js, or a committed .env file.
-3. Keep OPENAI_API_KEY configured separately if you also want AI storyboard and image generation.
-4. Set ALLOWED_ORIGIN to the exact GitHub Pages origin.
-5. Ensure the backend has writable persistent storage for ./generated and ./generated/videos. Some hosting providers use ephemeral disks; attach persistent storage if you want generated media to survive restarts/redeploys.
-6. In the app, save the backend base URL and run Check connection.
+1. Extract this ZIP.
+2. Deploy the frontend files to GitHub Pages as before.
+3. Deploy server.js, app.js, styles.css, package.json and generated/ to your Node.js backend host (or deploy the complete folder).
+4. Set environment variables on the backend host. Never put provider keys in GitHub Pages or frontend JavaScript.
+5. Set ALLOWED_ORIGIN to the exact GitHub Pages origin.
+6. Save the backend URL in the app and use Check connection.
+7. In ElevenLabs, choose a Marathi-capable voice and paste its Voice ID into the Audio Studio. Voice availability and Marathi quality depend on the selected voice/model and account access.
 
-IMPORTANT COST / PROVIDER NOTES
-- Runway video generation consumes paid credits. Check your Runway Dev account, model access and current credit pricing before generating.
-- OpenAI's former Sora Videos API is not used. Runway Dev is a separate provider with its own account, API key, billing and terms.
-- Image-to-video requires a generated image saved on this backend and no larger than 5 MB. If an image is larger, regenerate a smaller image or use Text-to-Video.
-- Generated videos are downloaded and saved on the backend; output URLs from the provider are temporary.
-- This feature generates individual short scene clips. It does not yet combine all scenes into a finished reel. FFmpeg timeline rendering is still Phase 5.
-- Locally uploaded media stays in the browser and is not available to the backend for image-to-video.
+AUDIO STUDIO NOTES
+- ElevenLabs TTS creates one MP3 for the selected scene narration. It is a paid provider service and may consume account credits.
+- Whisper uses the whisper-1 model with verbose segment timestamps for SRT generation. OpenAI has announced that whisper-1 is scheduled to shut down on 26 February 2027; migrate the subtitle workflow before that date.
+- Sound-effect and background-music uploads are currently local browser previews only. They are not yet mixed into an exported video.
+- SRT timestamps are based on Whisper's returned segments. Review Marathi spelling and timing before publishing.
+- Final audio mixing, scene-aligned audio timeline and rendered MP4 are Phase 5 (FFmpeg), not included in this build.
 
-TESTING
-- Syntax and local smoke tests can validate server routes and frontend references.
-- A real video task requires your own Runway Dev API key, account credits and model access; it has not been run with a user key in this environment.
+RUN BACKEND LOCALLY
+  npm start
+
+Open http://localhost:8787
+
+SECURITY
+- Keep OPENAI_API_KEY, ELEVENLABS_API_KEY and RUNWAYML_API_SECRET only in backend environment variables.
+- Do not commit .env or real secrets.
+- Keep ALLOWED_ORIGIN restricted to your exact frontend origin.

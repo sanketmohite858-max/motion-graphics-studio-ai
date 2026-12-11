@@ -1,4 +1,4 @@
-// MOTION GRAPHICS STUDIO AI — Build 0.12
+// MOTION GRAPHICS STUDIO AI — Build 0.13
 // Secure server-side OpenAI Responses API integration. API keys never reach the browser.
 const http = require('node:http');
 const fs = require('node:fs');
@@ -20,10 +20,13 @@ const VIDEO_DIR = path.join(GENERATED_DIR, 'videos');
 fs.mkdirSync(VIDEO_DIR, { recursive: true });
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || '';
 const MAX_BODY = 12000;
+const MAX_AUDIO_UPLOAD = 26 * 1024 * 1024;
+const AUDIO_DIR = path.join(GENERATED_DIR, 'audio');
+fs.mkdirSync(AUDIO_DIR, { recursive: true });
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 5;
 const rateBuckets = new Map();
-const MIME = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.txt':'text/plain; charset=utf-8', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.mp4':'video/mp4' };
+const MIME = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.txt':'text/plain; charset=utf-8', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.mp4':'video/mp4', '.mp3':'audio/mpeg', '.wav':'audio/wav', '.m4a':'audio/mp4', '.ogg':'audio/ogg', '.srt':'application/x-subrip; charset=utf-8' };
 
 function send(res, status, payload, extraHeaders={}) {
   res.writeHead(status, { 'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff', ...extraHeaders });
@@ -155,6 +158,72 @@ async function generateImage(req,res,headers) {
 }
 
 
+
+function readRaw(req, limit) {
+  return new Promise((resolve, reject) => {
+    const chunks=[]; let size=0;
+    req.on('data', chunk => { size += chunk.length; if(size>limit){ reject(Object.assign(new Error('Audio upload exceeds the 25 MB limit.'),{status:413})); req.destroy(); return; } chunks.push(chunk); });
+    req.on('end',()=>resolve(Buffer.concat(chunks)));
+    req.on('error',reject);
+  });
+}
+function multipartFile(buffer, contentType) {
+  const boundaryMatch=/boundary=(?:"([^"]+)"|([^;]+))/i.exec(contentType||'');
+  if(!boundaryMatch) throw Object.assign(new Error('Expected multipart/form-data audio upload.'),{status:400});
+  const boundary=Buffer.from('--'+(boundaryMatch[1]||boundaryMatch[2]));
+  let cursor=0;
+  while((cursor=buffer.indexOf(boundary,cursor))!==-1){
+    const headerStart=cursor+boundary.length+2;
+    const headerEnd=buffer.indexOf(Buffer.from('\r\n\r\n'),headerStart);
+    if(headerEnd<0)break;
+    const headers=buffer.subarray(headerStart,headerEnd).toString('utf8');
+    const next=buffer.indexOf(boundary,headerEnd+4);
+    if(next<0)break;
+    const disposition=/content-disposition:\s*form-data;[^\r\n]*name="([^"]+)"(?:;\s*filename="([^"]*)")?/i.exec(headers);
+    if(disposition&&disposition[1]==='file'&&disposition[2]){
+      const raw=buffer.subarray(headerEnd+4,next-2);
+      const type=(/content-type:\s*([^\r\n]+)/i.exec(headers)||[])[1]||'application/octet-stream';
+      return {name:path.basename(disposition[2]).slice(0,120),type:type.trim(),data:raw};
+    }
+    cursor=next;
+  }
+  throw Object.assign(new Error('No audio file was found in the upload.'),{status:400});
+}
+async function generateSpeech(req,res,headers){
+  if(!process.env.ELEVENLABS_API_KEY)return send(res,503,{error:'tts_not_configured',message:'Set ELEVENLABS_API_KEY on the backend host.'},headers);
+  const ip=req.socket.remoteAddress||'unknown';if(!allowedRate(ip))return send(res,429,{error:'rate_limited',message:'Too many audio requests. Wait one minute and try again.'},headers);
+  let body;try{body=await readJson(req,res)}catch(err){return send(res,err.status||400,{error:'bad_request',message:err.message},headers)}
+  const text=typeof body.text==='string'?body.text.trim():'';
+  const voiceId=typeof body.voiceId==='string'?body.voiceId.trim():'';
+  const modelId=['eleven_multilingual_v2','eleven_flash_v2_5','eleven_v4'].includes(body.modelId)?body.modelId:'eleven_multilingual_v2';
+  if(!text||text.length>4500)return send(res,400,{error:'invalid_text',message:'Narration must contain 1–4,500 characters.'},headers);
+  if(!/^[A-Za-z0-9_-]{10,80}$/.test(voiceId))return send(res,400,{error:'invalid_voice_id',message:'Enter a valid ElevenLabs Voice ID from your voice library.'},headers);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),90000);
+  try{
+    const response=await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}?output_format=mp3_44100_128`,{method:'POST',signal:controller.signal,headers:{'xi-api-key':process.env.ELEVENLABS_API_KEY,'Content-Type':'application/json','Accept':'audio/mpeg'},body:JSON.stringify({text,model_id:modelId})});
+    if(!response.ok){const detail=await response.text();return send(res,response.status===401||response.status===403?502:response.status===429?503:502,{error:'elevenlabs_error',message:(detail||`ElevenLabs returned HTTP ${response.status}.`).slice(0,400)},headers)}
+    const bytes=Buffer.from(await response.arrayBuffer());if(!bytes.length||bytes.length>20*1024*1024)return send(res,502,{error:'invalid_audio',message:'Provider returned empty or oversized audio.'},headers);
+    const filename=`voice-${Date.now()}-${crypto.randomBytes(5).toString('hex')}.mp3`;await fs.promises.writeFile(path.join(AUDIO_DIR,filename),bytes);
+    return send(res,200,{ok:true,audioUrl:`/generated/audio/${filename}`,bytes:bytes.length,provider:'ElevenLabs',model:modelId},headers);
+  }catch(err){return send(res,502,{error:'tts_failed',message:(err.name==='AbortError'?'Voice generation timed out.':err.message||'Voice generation failed.').slice(0,300)},headers)}finally{clearTimeout(timer)}
+}
+async function transcribeAudio(req,res,headers){
+  if(!process.env.OPENAI_API_KEY)return send(res,503,{error:'transcription_not_configured',message:'Set OPENAI_API_KEY on the backend host.'},headers);
+  const ip=req.socket.remoteAddress||'unknown';if(!allowedRate(ip))return send(res,429,{error:'rate_limited',message:'Too many audio requests. Wait one minute and try again.'},headers);
+  let raw,file;try{raw=await readRaw(req,MAX_AUDIO_UPLOAD);file=multipartFile(raw,req.headers['content-type']);}catch(err){return send(res,err.status||400,{error:'bad_audio_upload',message:err.message},headers)}
+  const allowed=/\.(mp3|mp4|mpeg|mpga|m4a|wav|webm|ogg|flac)$/i.test(file.name);
+  if(!allowed)return send(res,400,{error:'unsupported_audio',message:'Use MP3, MP4, M4A, WAV, WEBM, OGG or FLAC.'},headers);
+  if(file.data.length>25*1024*1024)return send(res,413,{error:'audio_too_large',message:'Audio file must be 25 MB or smaller.'},headers);
+  const form=new FormData();form.append('file',new Blob([file.data],{type:file.type}),file.name);form.append('model','whisper-1');form.append('response_format','verbose_json');form.append('timestamp_granularities[]','segment');
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),120000);
+  try{
+    const response=await fetch('https://api.openai.com/v1/audio/transcriptions',{method:'POST',signal:controller.signal,headers:{Authorization:`Bearer ${process.env.OPENAI_API_KEY}`},body:form});
+    const data=await response.json().catch(()=>({}));if(!response.ok)return send(res,response.status===429?503:502,{error:'transcription_provider_error',message:(data?.error?.message||`Transcription returned HTTP ${response.status}.`).slice(0,400)},headers);
+    const segments=Array.isArray(data.segments)?data.segments.map(x=>({start:Number(x.start)||0,end:Number(x.end)||0,text:String(x.text||'').trim()})):[];
+    return send(res,200,{ok:true,provider:'OpenAI Whisper',model:'whisper-1',text:String(data.text||''),language:data.language||null,duration:Number(data.duration)||null,segments},headers);
+  }catch(err){return send(res,502,{error:'transcription_failed',message:(err.name==='AbortError'?'Transcription timed out.':err.message||'Transcription failed.').slice(0,300)},headers)}finally{clearTimeout(timer)}
+}
+
 async function generateVideo(req,res,headers){
   if(!process.env.RUNWAYML_API_SECRET)return send(res,503,{error:'video_not_configured',message:'Backend is running, but RUNWAYML_API_SECRET is not configured.'},headers);
   const ip=req.socket.remoteAddress||'unknown';
@@ -212,8 +281,10 @@ const server = http.createServer(async (req,res) => {
   const headers = corsHeaders(origin);
   if (origin && ALLOWED_ORIGIN && origin !== ALLOWED_ORIGIN) return send(res,403,{error:'origin_not_allowed',message:'This website origin is not allowed to use the AI backend.'});
   if (req.method === 'OPTIONS' && url.pathname.startsWith('/api/')) { res.writeHead(204,headers); return res.end(); }
-  if (req.method === 'GET' && url.pathname === '/api/health') return send(res,200,{ app:'MOTION GRAPHICS STUDIO AI',build:'0.12',status:'ok',aiProviderConfigured:Boolean(process.env.OPENAI_API_KEY),aiGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),imageGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),videoGenerationEnabled:Boolean(process.env.RUNWAYML_API_SECRET),videoProvider:'Runway Dev',videoModel:RUNWAY_MODEL,imageModel:OPENAI_IMAGE_MODEL,model:OPENAI_MODEL },headers);
+  if (req.method === 'GET' && url.pathname === '/api/health') return send(res,200,{ app:'MOTION GRAPHICS STUDIO AI',build:'0.13',status:'ok',aiProviderConfigured:Boolean(process.env.OPENAI_API_KEY),aiGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),imageGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),videoGenerationEnabled:Boolean(process.env.RUNWAYML_API_SECRET),videoProvider:'Runway Dev',videoModel:RUNWAY_MODEL,imageModel:OPENAI_IMAGE_MODEL,model:OPENAI_MODEL,elevenLabsConfigured:Boolean(process.env.ELEVENLABS_API_KEY),transcriptionConfigured:Boolean(process.env.OPENAI_API_KEY),audioStudioEnabled:Boolean(process.env.ELEVENLABS_API_KEY&&process.env.OPENAI_API_KEY) },headers);
   if (req.method === 'POST' && url.pathname === '/api/video') return generateVideo(req,res,headers);
+  if (req.method === 'POST' && url.pathname === '/api/audio/tts') return generateSpeech(req,res,headers);
+  if (req.method === 'POST' && url.pathname === '/api/audio/transcribe') return transcribeAudio(req,res,headers);
   if (req.method === 'GET' && url.pathname.startsWith('/api/video/')) return getVideoStatus(req,res,headers,url.pathname.slice('/api/video/'.length));
   if (req.method === 'POST' && url.pathname === '/api/storyboard') return generateStoryboard(req,res,headers);
   if (req.method === 'POST' && url.pathname === '/api/image') return generateImage(req,res,headers);
@@ -225,4 +296,4 @@ const server = http.createServer(async (req,res) => {
   if (!filePath.startsWith(ROOT + path.sep)) return send(res,403,{error:'forbidden'});
   fs.readFile(filePath,(err,data)=>{ if(err){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'});return res.end('Not found');} res.writeHead(200,{'Content-Type':MIME[path.extname(filePath)]||'application/octet-stream','X-Content-Type-Options':'nosniff'}); if(req.method==='HEAD')return res.end();res.end(data); });
 });
-server.listen(PORT,HOST,()=>console.log(`Motion Graphics Studio AI Build 0.12 running on ${HOST}:${PORT}`));
+server.listen(PORT,HOST,()=>console.log(`Motion Graphics Studio AI Build 0.13 running on ${HOST}:${PORT}`));

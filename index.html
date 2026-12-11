@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10131b"><title>Motion Graphics Studio AI · Build 0.12</title>
-<link rel="stylesheet" href="./styles.css"></head><body><div class="top">MOTION GRAPHICS STUDIO AI · BUILD 0.12</div><main class="shell">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10131b"><title>Motion Graphics Studio AI · Build 0.13</title>
+<link rel="stylesheet" href="./styles.css"></head><body><div class="top">MOTION GRAPHICS STUDIO AI · BUILD 0.13</div><main class="shell">
 <section class="hero"><div class="eyebrow">CREATIVE PRODUCTION WORKSPACE</div><h1>Turn ideas into<br><em>moving stories.</em></h1><p>Build a scene-by-scene storyboard, edit Marathi narration, add your own footage and preview motion.</p></section>
 <section class="panel"><div class="heading"><div><div class="eyebrow">PROJECT BRIEF</div><h2>New production</h2></div><span class="status">LOCAL DRAFT</span></div>
 <label>Project title</label><input id="projectTitle" value="Sangli Turmeric Documentary">
@@ -67,7 +67,7 @@
 
 
 <section class="panel" id="imageStudio">
-  <div class="heading"><div><div class="eyebrow">PHASE 3 · AI PRODUCTION</div><h2>AI image production</h2></div><span class="status">BUILD 0.12</span></div>
+  <div class="heading"><div><div class="eyebrow">PHASE 3 · AI PRODUCTION</div><h2>AI image production</h2></div><span class="status">BUILD 0.13</span></div>
   <p>Generate a real AI image for the selected scene. The image is created on the secure backend and attached to this scene preview.</p>
   <label>Visual prompt · edit before generating</label><textarea id="imagePrompt" rows="4" placeholder="Describe the exact scene image you want..."></textarea>
   <div class="grid"><div><label>Visual direction</label><select id="imageStyle"><option value="cinematic documentary photography">Cinematic documentary</option><option value="photorealistic agricultural photography">Photorealistic agriculture</option><option value="scientific 3D educational visualization">Scientific 3D visualization</option><option value="premium editorial infographic illustration">Editorial infographic</option><option value="cinematic macro photography">Macro photography</option></select></div><div><label>Aspect ratio</label><select id="imageSize"><option value="1024x1536" selected>Portrait · 2:3</option><option value="1024x1024">Square · 1:1</option><option value="1536x1024">Landscape · 3:2</option></select></div></div>
@@ -79,7 +79,7 @@
 
 
 <section class="panel" id="videoStudio">
-  <div class="heading"><div><div class="eyebrow">PHASE 3 · AI PRODUCTION</div><h2>AI video production</h2></div><span class="status">BUILD 0.12</span></div>
+  <div class="heading"><div><div class="eyebrow">PHASE 3 · AI PRODUCTION</div><h2>AI video production</h2></div><span class="status">BUILD 0.13</span></div>
   <p>Generate a short cinematic clip for the selected scene using Runway Dev. Generation runs as a background task; the app checks progress and saves the finished MP4 to your backend.</p>
   <label>Video prompt · scene action and camera movement</label><textarea id="videoPrompt" rows="4" placeholder="Describe subject movement, environment, camera movement, lighting and mood..."></textarea>
   <div class="grid"><div><label>Generation mode</label><select id="videoMode"><option value="image" selected>Image → Video (use this scene's AI image)</option><option value="text">Text → Video</option></select></div><div><label>Duration</label><select id="videoDuration"><option value="5" selected>5 seconds</option><option value="10">10 seconds</option></select></div></div>
@@ -87,6 +87,36 @@
   <div class="buttons"><button class="primary" id="generateVideo" type="button">✦ Generate AI video</button><button class="secondary" id="useVideoVisual" type="button">↻ Use scene visual</button></div>
   <div class="feedback" id="videoFeedback">Requires a Runway Dev API key stored as RUNWAYML_API_SECRET on the backend. Video generation uses paid credits. Image-to-video requires an AI-generated scene image stored by this backend.</div>
   <div id="generatedVideoWrap" hidden style="margin-top:12px"><video id="generatedVideoPreview" controls playsinline style="width:100%;max-height:420px;border-radius:12px;background:#080b12"></video><div class="buttons" style="margin-top:8px"><a id="downloadGeneratedVideo" class="secondary" download="mgs-scene-video.mp4" href="#" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:11px 14px;border-radius:10px">Download MP4</a></div></div>
+</section>
+
+
+<section class="panel" id="audioStudio">
+  <div class="heading"><div><div class="eyebrow">PHASE 4 · AUDIO STUDIO</div><h2>Voice-over & subtitle studio</h2></div><span class="status">BUILD 0.13</span></div>
+  <p>Generate Marathi narration for the selected scene with ElevenLabs. Upload recorded speech to create a Whisper transcript with segment timestamps. API keys stay on the backend.</p>
+  <label>Scene narration · editable</label><textarea id="audioNarration" rows="5" placeholder="Selected scene's Marathi voice-over will appear here..."></textarea>
+  <label>ElevenLabs Voice ID</label><input id="elevenVoiceId" type="text" autocomplete="off" placeholder="Paste your chosen Marathi voice ID">
+  <div class="grid"><div><label>Voice model</label><select id="elevenModel"><option value="eleven_multilingual_v2" selected>Multilingual v2</option><option value="eleven_flash_v2_5">Flash v2.5</option><option value="eleven_v4">Eleven v4</option></select></div><div><label>Voice language</label><div class="note">Use a Marathi-capable voice from your ElevenLabs library.</div></div></div>
+  <div class="buttons"><button class="primary" id="generateVoice" type="button">✦ Generate Marathi voice</button><button class="secondary" id="useNarration" type="button">↻ Load scene narration</button></div>
+  <div class="feedback" id="voiceFeedback">Requires ELEVENLABS_API_KEY on your backend and a valid Voice ID. Choose a Marathi-capable voice in ElevenLabs (Rashmi, if available in your account) and paste its Voice ID here; no voice ID is assumed.</div>
+  <div id="voicePlayerWrap" hidden><label>Generated scene voice-over</label><audio id="voicePlayer" controls preload="none" style="width:100%"></audio><a id="downloadVoice" class="secondary" download="mgs-scene-voice.mp3" href="#" style="display:inline-block;text-decoration:none;padding:9px 12px;border-radius:9px;margin-top:8px">Download voice MP3</a></div>
+  <div class="divider-line"></div>
+  <h3>Whisper subtitle transcription</h3>
+  <p>Upload a recorded voice track (MP3, MP4, M4A, WAV, WEBM, OGG or FLAC, up to 25 MB). Whisper returns transcript segments with timestamps.</p>
+  <label>Audio file to transcribe</label><input id="transcribeFile" type="file" accept="audio/*,video/mp4,.mp3,.m4a,.wav,.webm,.ogg,.flac">
+  <button class="primary full" id="transcribeAudio" type="button">✦ Transcribe audio with Whisper</button>
+  <div class="feedback" id="transcriptFeedback">Uses OpenAI Whisper (whisper-1) for timestamped segments. This model is scheduled for retirement on 26 February 2027; the transcription workflow will need migration before then.</div>
+  <label>Transcript · editable</label><textarea id="transcriptText" rows="5" placeholder="Transcribed Marathi / English text appears here..."></textarea>
+  <div class="buttons"><button class="secondary" id="useTranscript" type="button">Use as scene narration</button><button class="secondary" id="downloadSrt" type="button">Download SRT subtitles</button></div>
+  <div class="divider-line"></div>
+  <h3>Sound design preview</h3>
+  <p>Add your own background music and sound effects. These tracks can be previewed and their levels adjusted here; final mixed MP4 export is part of Phase 5.</p>
+  <label>Background music file</label><input id="bgmFile" type="file" accept="audio/*">
+  <audio id="bgmPlayer" controls preload="none" style="width:100%;display:none"></audio>
+  <label>Background music volume · <span id="bgmVolumeValue">25%</span></label><input id="bgmVolume" type="range" min="0" max="100" value="25">
+  <label>Sound effect file</label><input id="sfxFile" type="file" accept="audio/*">
+  <audio id="sfxPlayer" controls preload="none" style="width:100%;display:none"></audio>
+  <label>Sound effect volume · <span id="sfxVolumeValue">80%</span></label><input id="sfxVolume" type="range" min="0" max="100" value="80">
+  <div class="feedback" id="soundInfo">BGM and SFX are local browser previews. They are not yet mixed into a rendered video.</div>
 </section>
 
 <section class="panel" id="backendPanel">
@@ -97,7 +127,7 @@
   <div class="feedback" id="backendConfigInfo">Backend URL is stored only in this browser.</div>
 </section>
 
-<section class="panel"><div class="eyebrow">OUTPUT STATUS</div><h2>Production status</h2><p>AI storyboard and image generation use the secure backend. AI video generation uses Runway Dev when RUNWAYML_API_SECRET is configured. ElevenLabs voice, Whisper subtitles and FFmpeg project rendering are not connected yet. Project JSON stores generated media URLs; locally uploaded media remains browser-local.</p><button class="secondary full" id="export">Download project JSON</button></section>
+<section class="panel"><div class="eyebrow">OUTPUT STATUS</div><h2>Production status</h2><p>AI storyboard and image generation use the secure backend. AI video generation uses Runway Dev when RUNWAYML_API_SECRET is configured. ElevenLabs scene voice-over and Whisper timestamped transcription are available in the Audio Studio. Sound tracks can be previewed locally; final audio mixing and FFmpeg project rendering are not connected yet. Project JSON stores generated media URLs; locally uploaded media remains browser-local.</p><button class="secondary full" id="export">Download project JSON</button></section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script><script src="./app.js"></script>
 </body></html>

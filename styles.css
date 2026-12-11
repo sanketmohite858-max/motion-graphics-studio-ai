@@ -11,3 +11,6 @@
 
 /* Build 0.9 scene compositing and transition controls */
 .layer-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.layer-option{display:flex;align-items:center;gap:9px;margin:0;padding:10px;background:#111823;border:1px solid var(--line);border-radius:9px;font-size:11px;color:var(--text)}.layer-option input{width:auto;margin:0;accent-color:var(--gold)}#layerOpacity{margin-top:10px}.transition-preview-active{outline:1px solid #e4bd7b55}@media(max-width:390px){.layer-grid{grid-template-columns:1fr}}
+
+/* Build 0.13 Audio Studio */
+#audioStudio audio{margin:7px 0 12px}#audioStudio h3{font-size:14px;margin:18px 0 6px;color:var(--gold)}.divider-line{height:1px;background:var(--line);margin:18px 0}#audioStudio input[type=file]{font-size:12px;padding:9px}
