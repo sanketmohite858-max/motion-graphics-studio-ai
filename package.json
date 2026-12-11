@@ -1,9 +1,8 @@
 {
   "name": "motion-graphics-studio-ai",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
-  "description": "Mobile-first documentary motion graphics studio \u2014 Build 0.9 scene compositing and transition controls",
-  "scripts": {
-    "start": "node server.js"
-  }
+  "description": "Mobile-first motion graphics studio — Phase 3 AI storyboard generation",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18.0.0" }
 }

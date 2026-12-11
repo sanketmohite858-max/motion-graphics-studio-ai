@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10131b"><title>Motion Graphics Studio AI · Build 0.8</title>
-<link rel="stylesheet" href="./styles.css"></head><body><div class="top">MOTION GRAPHICS STUDIO AI · BUILD 0.8</div><main class="shell">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10131b"><title>Motion Graphics Studio AI · Build 0.10</title>
+<link rel="stylesheet" href="./styles.css"></head><body><div class="top">MOTION GRAPHICS STUDIO AI · BUILD 0.10</div><main class="shell">
 <section class="hero"><div class="eyebrow">CREATIVE PRODUCTION WORKSPACE</div><h1>Turn ideas into<br><em>moving stories.</em></h1><p>Build a scene-by-scene storyboard, edit Marathi narration, add your own footage and preview motion.</p></section>
 <section class="panel"><div class="heading"><div><div class="eyebrow">PROJECT BRIEF</div><h2>New production</h2></div><span class="status">LOCAL DRAFT</span></div>
 <label>Project title</label><input id="projectTitle" value="Sangli Turmeric Documentary">
 <label>Topic / creative brief</label><textarea id="topic" rows="3">A cinematic agricultural documentary about Sangli turmeric production.</textarea>
 <div class="grid"><div><label>Target duration</label><select id="duration"><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select></div><div><label>Number of scenes</label><select id="count"><option>4</option><option selected>5</option><option>6</option></select></div></div>
-<button class="primary full" id="generate">✦ Generate storyboard draft</button><div class="feedback" id="feedback">Template-based local draft assistant. Live AI generation is not connected yet.</div></section>
+<div class="grid"><div><label>Storyboard language</label><select id="aiLanguage"><option value="Marathi" selected>Marathi</option><option value="English">English</option><option value="Hindi">Hindi</option><option value="Marathi with English terms">Marathi + English terms</option></select></div><div><label>AI scene count</label><div class="note">Uses the scene count above</div></div></div>
+<div class="buttons" style="margin-top:13px"><button class="primary" id="aiGenerate" type="button">✦ Generate with AI</button><button class="secondary" id="generate" type="button">Use local template</button></div><div class="feedback" id="feedback">AI storyboard requires a deployed backend and server-side API key. Local template generation remains available without AI.</div></section>
 <section class="panel"><div class="heading"><div><div class="eyebrow">LIVE CANVAS</div><h2>Scene preview</h2></div><span class="mono" id="counter">SCENE 01</span></div>
 <div class="previewWrap"><div class="preview" id="preview"><svg class="motion-svg" id="motionSvg" viewBox="0 0 400 711" aria-hidden="true"><path id="motionPath" d="M28 560 H372"/><circle id="motionOrb" cx="330" cy="130" r="42"/></svg><div class="kicker" id="kicker">AGRICULTURE · MAHARASHTRA</div><div class="title" id="title">THE GOLD<br><i>OF SANGLI</i></div><div class="sub" id="sub">A story of soil, skill and turmeric.</div><div class="index" id="index">01 — ORIGIN</div></div></div>
 <div class="buttons"><button class="secondary" id="prev">← Previous</button><button class="primary" id="animate">▶ Preview scene</button><button class="secondary" id="next">Next →</button></div>
@@ -65,12 +66,14 @@
 </section>
 
 <section class="panel" id="backendPanel">
-  <div class="heading"><div><div class="eyebrow">PHASE 3 · BACKEND FOUNDATION</div><h2>AI service connection</h2></div><span class="status" id="backendStatus">NOT CHECKED</span></div>
-  <p id="backendMessage">The secure backend is optional. GitHub Pages can still run the existing local editor. AI analysis will remain unavailable until a backend and server-side API key are configured.</p>
-  <button class="secondary full" id="checkBackend" type="button">↻ Check backend connection</button>
+  <div class="heading"><div><div class="eyebrow">PHASE 3 · AI PRODUCTION</div><h2>AI service connection</h2></div><span class="status" id="backendStatus">NOT CHECKED</span></div>
+  <p id="backendMessage">Connect the separately hosted Node backend. The OpenAI key must be stored as a server environment variable, never in this page.</p>
+  <label>Backend URL (leave blank when frontend and backend share the same origin)</label><input id="backendUrl" type="url" placeholder="https://your-backend-host.example">
+  <div class="buttons"><button class="secondary" id="saveBackendUrl" type="button">Save backend URL</button><button class="secondary" id="checkBackend" type="button">↻ Check connection</button></div>
+  <div class="feedback" id="backendConfigInfo">Backend URL is stored only in this browser.</div>
 </section>
 
-<section class="panel"><div class="eyebrow">OUTPUT STATUS</div><h2>Production status</h2><p>Storyboard draft: template-based local logic. AI text generation, ElevenLabs voice, stock footage search and MP4 export are not connected in this build. Project JSON exports scene text, not uploaded media files.</p><button class="secondary full" id="export">Download project JSON</button></section>
+<section class="panel"><div class="eyebrow">OUTPUT STATUS</div><h2>Production status</h2><p>AI script analysis and storyboard generation use the secure backend when configured. Image/video generation, ElevenLabs voice, Whisper subtitles and MP4 export are not connected in this build. Project JSON exports scene text, not uploaded media files.</p><button class="secondary full" id="export">Download project JSON</button></section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script><script src="./app.js"></script>
 </body></html>
