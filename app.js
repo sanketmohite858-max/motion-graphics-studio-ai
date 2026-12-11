@@ -1,99 +1,56 @@
-const initialScenes = [
-  {title:"THE GOLD OF SANGLI", subtitle:"A story of soil, skill and turmeric.", kicker:"AGRICULTURE · MAHARASHTRA", index:"01 — ORIGIN", duration:8, animation:"rise"},
-  {title:"THE RIGHT SOIL", subtitle:"Climate, soil and careful cultivation shape the crop.", kicker:"CULTIVATION · FIELD SCIENCE", index:"02 — CULTIVATION", duration:12, animation:"wipe"},
-  {title:"FROM FARM TO MARKET", subtitle:"A regional crop with a wider trading story.", kicker:"VALUE CHAIN · TRADE", index:"03 — MARKET", duration:10, animation:"zoom"}
-];
-let scenes = structuredClone(initialScenes).map(s=>({...s, mediaUrl:null, mediaName:null, mediaType:null}));
-let selected = 0;
-let sequence = null;
-let sceneTween = null;
-const $ = id => document.getElementById(id);
-const hasGsap = () => typeof window.gsap !== "undefined";
-function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function totalDuration(){return scenes.reduce((n,s)=>n+Math.max(1,Number(s.duration)||1),0);}
-function formatTime(t){const sec=Math.max(0,Math.floor(t));return `${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`;}
-function updateTimeline(t=0){const total=totalDuration();$('timelineProgress').style.width=`${Math.min(100,total?100*t/total:0)}%`;$('timelineTime').textContent=`${formatTime(t)} / ${formatTime(total)}`;}
-function renderList(){
-  $('sceneList').innerHTML=scenes.map((s,i)=>`<button class="scene-card ${i===selected?'active':''}" data-index="${i}"><span class="scene-number">${String(i+1).padStart(2,'0')}</span><span class="scene-info"><strong>${escapeHtml(s.title)}</strong><small>${escapeHtml(s.subtitle)}</small></span><span class="scene-duration">${s.duration}s</span></button>`).join('');
-  document.querySelectorAll('.scene-card').forEach(el=>el.addEventListener('click',()=>selectScene(Number(el.dataset.index))));
-  $('sceneCounter').textContent=`SCENE ${String(selected+1).padStart(2,'0')} / ${String(scenes.length).padStart(2,'0')}`;
-  updateTimeline();
-}
-function selectScene(i){stopSequence();selected=Math.max(0,Math.min(i,scenes.length-1));const s=scenes[selected];$('sceneHeading').value=s.title;$('sceneSub').value=s.subtitle;$('animationType').value=s.animation;$('editSceneLabel').textContent=`SCENE ${String(selected+1).padStart(2,'0')}`;renderList();updatePreview(false);}
-function resetPreview(){if(hasGsap())gsap.set(['#previewKicker','#previewTitle','#previewSubtitle','.preview-line','#previewIndex'],{clearProps:'all'});}
-function renderSceneMedia(){
-  const s=scenes[selected], p=$('preview');
-  let media=p.querySelector('.preview-media');
-  if(media){if(media.tagName==='VIDEO')media.pause();media.remove();}
-  p.classList.toggle('has-media',!!s.mediaUrl);
-  if(s.mediaUrl){
-    media=document.createElement(s.mediaType==='video'?'video':'img');
-    media.className='preview-media';media.src=s.mediaUrl;
-    if(s.mediaType==='video'){media.autoplay=true;media.loop=true;media.muted=true;media.playsInline=true;}
-    media.alt=s.mediaName||'Scene media';p.prepend(media);
+const templates=[
+["THE STORY BEGINS","INTRODUCTION","ओळख, पार्श्वभूमी आणि महत्त्व","आज आपण जाणून घेणार आहोत या विषयाची महत्त्वाची माहिती.","विषयाशी संबंधित प्रभावी establishing shots आणि तपशीलवार close-ups.","rise"],
+["WHERE IT GROWS","PLACE & CONDITIONS","प्रदेश, हवामान आणि नैसर्गिक परिस्थिती","या विषयामागे त्या प्रदेशातील भौगोलिक परिस्थिती आणि स्थानिक वैशिष्ट्यांचा महत्त्वाचा वाटा आहे.","प्रदेशाचा नकाशा, परिसर, जमीन किंवा संबंधित नैसर्गिक दृश्ये.","wipe"],
+["HOW IT WORKS","PROCESS & PRACTICE","प्रक्रिया आणि महत्त्वाच्या पद्धती","योग्य पद्धती, नियोजन आणि प्रत्येक टप्प्याची काळजी घेतल्यास चांगले परिणाम साधता येतात.","प्रक्रियेचे क्रमवार footage, उपकरणे आणि कामाचे close-up shots.","reveal"],
+["THE REAL CHALLENGE","FACTS & CHALLENGES","आव्हाने, गुणवत्ता आणि महत्त्वाचे मुद्दे","या प्रवासात गुणवत्ता, खर्च, व्यवस्थापन आणि बाजारातील बदल यांसारख्या बाबी लक्षात घेणे आवश्यक आहे.","तुलनात्मक माहितीग्राफिक्स, तपासणी आणि प्रत्यक्ष कामाची दृश्ये.","zoom"],
+["FROM FIELD TO FUTURE","IMPACT & OUTLOOK","परिणाम, संधी आणि पुढील दिशा","माहितीपूर्ण निर्णय आणि योग्य नियोजनामुळे या क्षेत्रात अधिक चांगल्या संधी निर्माण होऊ शकतात.","अंतिम उत्पादन, बाजारपेठ, व्यापक cinematic closing shot.","rise"],
+["KEY TAKEAWAY","CONCLUSION","मुख्य मुद्द्यांचा सारांश","या विषयातून मिळणारा मुख्य संदेश म्हणजे ज्ञान, गुणवत्ता आणि नियोजन यांना प्राधान्य द्यावे.","सर्वोत्तम दृश्यांचा montage आणि स्वच्छ closing title.","wipe"]];
+let scenes=[],selected=0,urls=[],timer=null,elapsed=0;
+const $=id=>document.getElementById(id), total=()=>scenes.reduce((a,s)=>a+s.duration,0);
+function fmt(n){return "00:"+String(Math.floor(n)).padStart(2,"0")}
+function renderList(){$("sceneList").innerHTML=scenes.map((s,i)=>`<button class="scene ${i===selected?'active':''}" data-i="${i}"><b>${String(i+1).padStart(2,"0")}</b><span><strong>${s.title}</strong><small>${s.duration}s · ${s.kicker}</small></span></button>`).join("");document.querySelectorAll(".scene").forEach(b=>b.onclick=()=>select(+b.dataset.i));$("counter").textContent=`SCENE ${String(selected+1).padStart(2,"0")} / ${String(scenes.length).padStart(2,"0")}`}
+function select(i){selected=Math.max(0,Math.min(i,scenes.length-1));let s=scenes[selected];$("editTitle").value=s.title;$("editSub").value=s.subtitle;$("voice").value=s.voice;$("visual").value=s.visual;$("seconds").value=s.duration;$("motion").value=s.motion;renderList();preview(false)}
+function preview(anim=true){let s=scenes[selected];$("title").innerHTML=s.title.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");$("sub").textContent=s.subtitle;$("kicker").textContent=s.kicker;$("index").textContent=String(selected+1).padStart(2,"0")+" — "+s.kicker;let p=$("preview");p.querySelectorAll("img,video").forEach(x=>x.remove());if(s.url){let m=document.createElement(s.type==="video"?"video":"img");m.src=s.url;if(s.type==="video"){m.autoplay=true;m.loop=true;m.muted=true;m.playsInline=true}p.prepend(m)}if(anim){let target=$("title");if(window.gsap){gsap.fromTo(target,{y:35,opacity:0,scale:s.motion==="zoom"?.8:1},{y:0,opacity:1,scale:1,duration:1,ease:"power3.out"})}else{target.animate([{opacity:0,transform:"translateY(25px)"},{opacity:1,transform:"translateY(0)"}],{duration:900})}}}
+function stop(){if(timer){clearInterval(timer);timer=null}}
+function updateTime(){let t=scenes.slice(0,selected).reduce((a,s)=>a+s.duration,0)+elapsed;$("bar").style.width=(100*t/total())+"%";$("time").textContent=fmt(t)+" / "+fmt(total())}
+function gen(){let topic=$("topic").value.trim();if(!topic){$("feedback").textContent="Please enter a topic first.";return}let n=+$("count").value,d=Math.max(3,Math.round(+$("duration").value/n));scenes=templates.slice(0,n).map((t,i)=>({title:t[0],kicker:t[1],subtitle:t[2]+" · "+topic,voice:t[3].replace("या विषयाची",topic+"ची"),visual:t[4],motion:t[5],duration:d,url:null,type:null}));stop();elapsed=0;select(0);$("feedback").textContent=`${n}-scene draft created for “${topic}”. Edit the Marathi narration and visual directions scene by scene. This is a template-generated draft, not live AI output.`;updateTime()}
+$("generate").onclick=gen;
+$("apply").onclick=()=>{let s=scenes[selected];s.title=$("editTitle").value.trim()||"UNTITLED SCENE";s.subtitle=$("editSub").value;s.voice=$("voice").value;s.visual=$("visual").value;s.duration=Math.max(3,+$("seconds").value||8);s.motion=$("motion").value;renderList();preview(true);updateTime()};
+$("prev").onclick=()=>select((selected+scenes.length-1)%scenes.length);$("next").onclick=()=>select((selected+1)%scenes.length);$("animate").onclick=()=>preview(true);
+$("add").onclick=()=>{scenes.push({title:"NEW SCENE",kicker:"NEW SEQUENCE",subtitle:"Supporting line",voice:"",visual:"",motion:"rise",duration:8,url:null,type:null});select(scenes.length-1)};
+$("media").onchange=e=>{let f=e.target.files[0];if(!f)return;if(f.size>80*1024*1024){alert("Choose a file under 80 MB.");return}let s=scenes[selected];if(s.url)URL.revokeObjectURL(s.url);s.url=URL.createObjectURL(f);s.type=f.type.startsWith("video")?"video":"image";$("mediaInfo").textContent="Selected: "+f.name+" · local preview only";preview(false)};
+$("remove").onclick=()=>{let s=scenes[selected];if(s.url)URL.revokeObjectURL(s.url);s.url=null;s.type=null;$("media").value="";$("mediaInfo").textContent="No scene media selected.";preview(false)};
+$("play").onclick=()=>{stop();let start=Date.now();timer=setInterval(()=>{let t=(Date.now()-start)/1000;if(t>=total()){stop();elapsed=0;select(0);updateTime();return}let sum=0,i=0;for(;i<scenes.length;i++){if(t<sum+scenes[i].duration)break;sum+=scenes[i].duration}if(i!==selected)select(i);elapsed=t-sum;preview(true);updateTime()},200)};
+$("pause").onclick=()=>stop();$("restart").onclick=()=>{stop();elapsed=0;select(0);updateTime();$("play").click()};
+$("export").onclick=()=>{let data={app:"Motion Graphics Studio AI",version:"0.5",project:{title:$("projectTitle").value,topic:$("topic").value,duration:$("duration").value},scenes:scenes.map(({url,...s})=>({...s,mediaIncludedInExport:false}))};let a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));a.href=u;a.download="motion-graphics-studio-project.json";a.click();URL.revokeObjectURL(u)};
+gen();
+
+
+// Build 0.5: optional secure-backend health check. No API key is ever read by the browser.
+(async function setupBackendStatus(){
+  const button = $("checkBackend");
+  const status = $("backendStatus");
+  const message = $("backendMessage");
+  if(!button || !status || !message) return;
+  async function check(){
+    button.disabled = true;
+    button.textContent = "Checking…";
+    status.textContent = "CHECKING";
+    try{
+      const response = await fetch("/api/health", {headers:{"Accept":"application/json"}});
+      if(!response.ok) throw new Error("Backend returned HTTP " + response.status);
+      const data = await response.json();
+      status.textContent = data.aiProviderConfigured ? "BACKEND READY" : "BACKEND CONNECTED";
+      message.textContent = data.aiProviderConfigured
+        ? "Secure backend is reachable and an AI provider key is configured. AI analysis endpoint will be enabled in a later build."
+        : "Backend is reachable, but no AI provider key is configured. Existing local features continue to work; live AI is not active.";
+    }catch(error){
+      status.textContent = "OFFLINE";
+      message.textContent = "No backend detected. This is expected on GitHub Pages until a separate backend is deployed. Existing Build 0.4 features remain available.";
+    }finally{
+      button.disabled = false;
+      button.textContent = "↻ Check backend connection";
+    }
   }
-  $('mediaStatus').textContent=s.mediaUrl?(s.mediaType==='video'?'VIDEO ADDED':'IMAGE ADDED'):'NO MEDIA';
-  $('mediaFileName').textContent=s.mediaName||'No file selected';
-}
-function updatePreview(animate=true){
-  const s=scenes[selected];$('previewTitle').innerHTML=escapeHtml(s.title).replace(/\n/g,'<br>').replace(/ (OF|TO|THE) /g,' $1<br><i>');
-  $('previewSubtitle').textContent=s.subtitle;$('previewKicker').textContent=s.kicker;$('previewIndex').textContent=s.index;
-  const p=$('preview');p.className='preview';renderSceneMedia();resetPreview();
-  if(!animate)return;
-  if(hasGsap()) animateScene(s.animation); else {p.classList.add('animate-'+s.animation);}
-}
-function animateScene(type){
-  if(!hasGsap())return;
-  if(sceneTween)sceneTween.kill();
-  const title=$('#previewTitle'), kicker=$('#previewKicker'), sub=$('#previewSubtitle'), line=$('.preview-line'), idx=$('#previewIndex');
-  const from={rise:{y:48,opacity:0},wipe:{x:-70,opacity:0,clipPath:'inset(0 100% 0 0)'},zoom:{scale:.78,opacity:0},reveal:{y:18,filter:'blur(12px)',opacity:0}}[type]||{y:36,opacity:0};
-  gsap.set([title,kicker,sub,line,idx],{opacity:0});gsap.set(title,from);
-  sceneTween=gsap.timeline();
-  sceneTween.to(kicker,{y:0,opacity:1,duration:.55,ease:'power2.out'})
-    .to(title,{...from,y:0,x:0,scale:1,clipPath:'inset(0 0% 0 0)',filter:'blur(0px)',opacity:1,duration:1.05,ease:'power3.out'},'-=.1')
-    .to(sub,{y:0,opacity:1,duration:.65,ease:'power2.out'},'-=.45')
-    .to(line,{width:42,opacity:1,duration:.5,ease:'power2.out'},'-=.25')
-    .to(idx,{opacity:1,duration:.45},'-=.15')
-    .to('#preview',{scale:1.025,duration:2.4,ease:'sine.inOut',yoyo:true,repeat:1},0);
-}
-function stopSequence(){if(sequence){sequence.kill();sequence=null;}if(sceneTween){sceneTween.kill();sceneTween=null;}if(hasGsap())gsap.set('#preview',{clearProps:'transform'});$('preview').classList.remove('is-playing');$('playAllBtn').textContent='▶ Play full sequence';}
-function buildSequence(){
-  const tl=gsap.timeline({paused:true,onUpdate:()=>updateTimeline(tl.time()),onComplete:()=>{$('preview').classList.remove('is-playing');$('playAllBtn').textContent='↻ Replay full sequence';}});
-  let cursor=0;
-  scenes.forEach((s,i)=>{
-    const dur=Math.max(1,Number(s.duration)||1);
-    tl.call(()=>{selected=i;$('sceneHeading').value=s.title;$('sceneSub').value=s.subtitle;$('animationType').value=s.animation;$('editSceneLabel').textContent=`SCENE ${String(i+1).padStart(2,'0')}`;renderList();$('previewTitle').innerHTML=escapeHtml(s.title).replace(/\n/g,'<br>');$('previewSubtitle').textContent=s.subtitle;$('previewKicker').textContent=s.kicker;$('previewIndex').textContent=s.index;renderSceneMedia();gsap.set(['#previewKicker','#previewTitle','#previewSubtitle','.preview-line','#previewIndex'],{clearProps:'all'});},{},cursor);
-    const titleType=s.animation;const titleFrom={rise:{y:60,opacity:0},wipe:{x:-90,opacity:0,clipPath:'inset(0 100% 0 0)'},zoom:{scale:.7,opacity:0},reveal:{y:22,filter:'blur(12px)',opacity:0}}[titleType]||{y:40,opacity:0};
-    tl.fromTo('#previewKicker',{y:16,opacity:0},{y:0,opacity:1,duration:.55,ease:'power2.out'},cursor+.15)
-      .fromTo('#previewTitle',titleFrom,{y:0,x:0,scale:1,clipPath:'inset(0 0% 0 0)',filter:'blur(0px)',opacity:1,duration:1.05,ease:'power3.out'},cursor+.35)
-      .fromTo('#previewSubtitle',{y:18,opacity:0},{y:0,opacity:1,duration:.65,ease:'power2.out'},cursor+.9)
-      .fromTo('.preview-line',{width:0,opacity:0},{width:42,opacity:1,duration:.5},cursor+1.25)
-      .fromTo('#previewIndex',{opacity:0},{opacity:1,duration:.4},cursor+1.4)
-      .fromTo('#preview',{scale:1},{scale:1.045,duration:dur-1.6,ease:'sine.inOut'},cursor+1.6);
-    if(i<scenes.length-1)tl.to('#preview',{opacity:.25,duration:.35},cursor+dur-.35).set('#preview',{opacity:1},cursor+dur);
-    cursor+=dur;
-  });
-  return tl;
-}
-$('applyBtn').addEventListener('click',()=>{scenes[selected].title=$('sceneHeading').value.trim()||'UNTITLED SCENE';scenes[selected].subtitle=$('sceneSub').value.trim();scenes[selected].animation=$('animationType').value;renderList();updatePreview(true);});
-$('sceneMedia').addEventListener('change',e=>{
-  const file=e.target.files&&e.target.files[0];if(!file)return;
-  if(!file.type.startsWith('image/')&&!file.type.startsWith('video/')){alert('Please choose an image or video file.');e.target.value='';return;}
-  if(file.size>80*1024*1024){alert('Please choose a file smaller than 80 MB for browser preview.');e.target.value='';return;}
-  const old=scenes[selected].mediaUrl;if(old)URL.revokeObjectURL(old);
-  scenes[selected].mediaUrl=URL.createObjectURL(file);scenes[selected].mediaName=file.name;scenes[selected].mediaType=file.type.startsWith('video/')?'video':'image';
-  updatePreview(false);
-});
-$('removeMediaBtn').addEventListener('click',()=>{const s=scenes[selected];if(s.mediaUrl)URL.revokeObjectURL(s.mediaUrl);s.mediaUrl=null;s.mediaName=null;s.mediaType=null;$('sceneMedia').value='';updatePreview(false);});
-$('prevBtn').addEventListener('click',()=>selectScene((selected-1+scenes.length)%scenes.length));
-$('nextBtn').addEventListener('click',()=>selectScene((selected+1)%scenes.length));
-$('playBtn').addEventListener('click',()=>updatePreview(true));
-$('playAllBtn').addEventListener('click',()=>{if(!hasGsap()){alert('GSAP could not load. Check your internet connection and reload the page.');return;}stopSequence();$('preview').classList.add('is-playing');$('playAllBtn').textContent='▶ Playing…';sequence=buildSequence();sequence.play(0);});
-$('pauseAllBtn').addEventListener('click',()=>{if(sequence)sequence.pause();$('preview').classList.remove('is-playing');$('playAllBtn').textContent='▶ Resume sequence';});
-$('restartAllBtn').addEventListener('click',()=>{if(!hasGsap())return;stopSequence();updateTimeline(0);sequence=buildSequence();$('preview').classList.add('is-playing');sequence.play(0);});
-$('addSceneBtn').addEventListener('click',()=>{stopSequence();scenes.push({title:'NEW SCENE',subtitle:'Add your supporting line.',kicker:'NEW SEQUENCE',index:`${String(scenes.length+1).padStart(2,'0')} — NEW`,duration:8,animation:'reveal'});selectScene(scenes.length-1);});
-$('themeBtn').addEventListener('click',()=>document.body.classList.toggle('light'));
-$('projectTitle').addEventListener('input',e=>document.title=e.target.value+' · Motion Graphics Studio');
-$('downloadProjectBtn').addEventListener('click',()=>{const data={app:'Motion Graphics Studio AI',version:'0.3',project:{title:$('projectTitle').value,topic:$('projectTopic').value,duration:$('duration').value,style:$('style').value},scenes:scenes.map(({mediaUrl,...s})=>({...s,mediaIncludedInExport:false}))};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='motion-graphics-project.json';a.click();URL.revokeObjectURL(a.href);});
-if(hasGsap())$('gsapStatus').textContent='READY';else $('gsapStatus').textContent='OFFLINE';
-renderList();selectScene(0);
+  button.addEventListener("click", check);
+})();
