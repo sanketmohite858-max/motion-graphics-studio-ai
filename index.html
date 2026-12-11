@@ -10,7 +10,7 @@
 <body>
   <header class="topbar">
     <div class="brand-mark">M<span>G</span></div>
-    <div class="brand-copy"><strong>MOTION GRAPHICS</strong><small>STUDIO AI · BUILD 0.1</small></div>
+    <div class="brand-copy"><strong>MOTION GRAPHICS</strong><small>STUDIO AI · BUILD 0.2</small></div>
     <button id="themeBtn" class="icon-btn" aria-label="Toggle theme">◐</button>
   </header>
 
@@ -48,8 +48,18 @@
       </div>
       <div class="transport">
         <button id="prevBtn" class="secondary-btn">← Previous</button>
-        <button id="playBtn" class="primary-btn">▶ Preview motion</button>
+        <button id="playBtn" class="primary-btn">▶ Preview scene</button>
         <button id="nextBtn" class="secondary-btn">Next →</button>
+      </div>
+      <div class="timeline-panel">
+        <div class="timeline-top"><span>GSAP SEQUENCE TIMELINE</span><span id="timelineTime">00:00 / 00:30</span></div>
+        <div class="timeline-track"><div id="timelineProgress" class="timeline-progress"></div></div>
+        <div class="timeline-actions">
+          <button id="playAllBtn" class="primary-btn">▶ Play full sequence</button>
+          <button id="pauseAllBtn" class="secondary-btn">Ⅱ Pause</button>
+          <button id="restartAllBtn" class="secondary-btn">↻ Restart</button>
+        </div>
+        <p class="note">Scene durations are combined into one animated preview timeline. Keep this page open while it plays.</p>
       </div>
     </section>
 
@@ -77,12 +87,14 @@
       <div class="section-heading"><div><span class="eyebrow">OUTPUT</span><h2>Production status</h2></div><span class="status-pill">PROTOTYPE</span></div>
       <div class="status-row"><span>Studio interface</span><b class="ok">READY</b></div>
       <div class="status-row"><span>Scene editor</span><b class="ok">READY</b></div>
-      <div class="status-row"><span>GSAP / AI / FFmpeg backend</span><b class="pending">NEXT PHASE</b></div>
-      <p class="note">This first build is a front-end prototype. It does not yet generate AI footage, voice-over or a final MP4. Those engines will be connected in later phases.</p>
+      <div class="status-row"><span>GSAP motion timeline</span><b class="ok" id="gsapStatus">LOADING</b></div>
+      <div class="status-row"><span>AI footage / voice / MP4 render</span><b class="pending">NOT CONNECTED</b></div>
+      <p class="note">Build 0.2 adds a GSAP-powered scene preview timeline. AI media generation, voice-over and final MP4 rendering still require a secure backend and will be added in later phases.</p>
       <button id="downloadProjectBtn" class="secondary-btn full">Download project data (JSON)</button>
     </section>
     <footer> MOTION GRAPHICS STUDIO AI <span>·</span> YOUR CREATIVE WORKSPACE</footer>
   </main>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

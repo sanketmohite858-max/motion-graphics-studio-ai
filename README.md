@@ -1,32 +1,16 @@
-# Motion Graphics Studio AI — Build 0.1
+# Motion Graphics Studio AI — Build 0.2
 
-A mobile-first front-end prototype for a browser-based motion graphics production studio.
+Mobile-first browser studio for planning and previewing vertical documentary reels.
 
-## Run on Android
-1. Download and extract this ZIP.
-2. Upload the project files to a GitHub repository, or open `index.html` with a local HTML preview app.
-3. For the easiest online preview, publish the repository with GitHub Pages after uploading the files.
-4. Open the published site in Chrome on Android.
+## Build 0.2 features
+- GSAP-powered scene entrance animations (rise, wipe, zoom, reveal)
+- Full-sequence timeline using each scene duration
+- Play, pause, restart, previous/next and single-scene preview
+- Editable scene headline, supporting line and motion treatment
+- JSON project data export
 
-## Current features
-- Mobile-responsive studio dashboard
-- Project title and creative brief fields
-- Scene storyboard with add/select controls
-- Per-scene headline, subtitle and animation style editing
-- CSS-based motion preview (rise, wipe, zoom, reveal)
-- Light/dark theme toggle
-- Export scene/project data as JSON
+## Deploy on GitHub Pages
+Upload `index.html`, `styles.css`, `app.js`, and `README.md` to the repository root. In Settings → Pages choose Deploy from a branch, `main`, `/(root)`, then Save.
 
-## Not included yet
-This is Phase 1 UI prototype only. It does not yet generate AI footage, voice-over, subtitles or a final MP4. The later phases will add a secure backend, AI provider integrations, rendering jobs and export.
-
-## Next build phases
-1. GSAP timeline engine and richer scene templates
-2. Asset library and uploads
-3. AI script-to-storyboard service
-4. Voice and subtitle integrations
-5. Server-side FFmpeg rendering
-6. Deployment and job/status management
-
-## Security
-Never put API keys in browser JavaScript or commit them to GitHub. Store provider keys only in server-side environment variables.
+## Important
+GSAP is loaded from jsDelivr, so the browser needs an internet connection. AI media generation, ElevenLabs voice integration, and server-side FFmpeg MP4 export are not included in this build. Do not put API keys in browser JavaScript or GitHub.
