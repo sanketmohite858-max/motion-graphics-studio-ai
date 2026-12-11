@@ -1,8 +1,8 @@
 {
   "name": "motion-graphics-studio-ai",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "private": true,
-  "description": "Mobile-first motion graphics studio \u2014 scene-aware audio timeline and sync preview",
+  "description": "Mobile-first motion graphics studio \u2014 FFmpeg capability detection and render asset storage foundation",
   "scripts": {
     "start": "node server.js"
   },

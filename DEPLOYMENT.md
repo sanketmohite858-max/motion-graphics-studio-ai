@@ -1,4 +1,4 @@
-# Build 0.14 deployment
+# Build 0.15 deployment
 
 1. Back up your working Build 0.13 files.
 2. Extract this ZIP. Upload `index.html`, `app.js`, and `styles.css` to the GitHub Pages repository root.
@@ -7,7 +7,7 @@
 5. Keep `ALLOWED_ORIGIN` set to the exact GitHub Pages origin.
 6. Open the app, connect the backend, select a scene, and test the new Scene Audio Timeline controls.
 
-## Build 0.14 audio sync test
+## Build 0.15 audio sync test
 - Generate or attach a scene voice track.
 - Load BGM and SFX in the Audio Studio.
 - Set offsets and levels for the selected scene.
@@ -17,3 +17,11 @@
 
 ## Limitations
 This is synchronized browser preview, not final audio rendering. Local BGM/SFX files must be selected again after a page reload. Final multi-track mix, precise fade automation, subtitle offset application and MP4 output are Phase 5 FFmpeg tasks.
+
+
+BUILD 0.15 — PHASE 5 RENDER FOUNDATION
+- Adds backend FFmpeg availability detection at /api/render/capabilities and /api/health.
+- Adds authenticated-origin-checked (when ALLOWED_ORIGIN is set) raw media upload at /api/render/assets.
+- Upload limit: 150 MB per file. Allowed: JPG, PNG, WebP, MP4, MOV, WebM, MP3, WAV, M4A, OGG.
+- Files are saved under generated/render-assets/ and served from /generated/render-assets/.
+- IMPORTANT: This is preparation only. No MP4 composition/export, transition rendering, subtitle burn-in or audio mixing is implemented in Build 0.15. Use persistent backend storage; ephemeral hosts may delete uploaded assets on restart.

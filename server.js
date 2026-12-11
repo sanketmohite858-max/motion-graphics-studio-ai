@@ -4,6 +4,9 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { execFile } = require('node:child_process');
+const { promisify } = require('node:util');
+const execFileAsync = promisify(execFile);
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
@@ -23,10 +26,15 @@ const MAX_BODY = 12000;
 const MAX_AUDIO_UPLOAD = 26 * 1024 * 1024;
 const AUDIO_DIR = path.join(GENERATED_DIR, 'audio');
 fs.mkdirSync(AUDIO_DIR, { recursive: true });
+const RENDER_ASSET_DIR = path.join(GENERATED_DIR, 'render-assets');
+fs.mkdirSync(RENDER_ASSET_DIR, { recursive: true });
+const MAX_RENDER_ASSET = 150 * 1024 * 1024;
+const RENDER_EXTENSIONS = new Set(['.jpg','.jpeg','.png','.webp','.mp4','.mov','.webm','.mp3','.wav','.m4a','.ogg']);
+const RENDER_MIME = {'.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp','.mp4':'video/mp4','.mov':'video/quicktime','.webm':'video/webm','.mp3':'audio/mpeg','.wav':'audio/wav','.m4a':'audio/mp4','.ogg':'audio/ogg'};
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 5;
 const rateBuckets = new Map();
-const MIME = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.txt':'text/plain; charset=utf-8', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.mp4':'video/mp4', '.mp3':'audio/mpeg', '.wav':'audio/wav', '.m4a':'audio/mp4', '.ogg':'audio/ogg', '.srt':'application/x-subrip; charset=utf-8' };
+const MIME = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.txt':'text/plain; charset=utf-8', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.mp4':'video/mp4', '.mov':'video/quicktime', '.webm':'video/webm', '.mp3':'audio/mpeg', '.wav':'audio/wav', '.m4a':'audio/mp4', '.ogg':'audio/ogg', '.srt':'application/x-subrip; charset=utf-8' };
 
 function send(res, status, payload, extraHeaders={}) {
   res.writeHead(status, { 'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff', ...extraHeaders });
@@ -275,13 +283,45 @@ async function getVideoStatus(req,res,headers,taskId){
   }catch(err){return send(res,502,{error:'video_status_failed',message:String(err.message||'Could not check video status.').slice(0,300)},headers)}
 }
 
+
+async function ffmpegStatus() {
+  try {
+    const { stdout } = await execFileAsync('ffmpeg', ['-version'], { timeout: 5000, maxBuffer: 1024 * 1024 });
+    const version = String(stdout).split('\n')[0].slice(0,180);
+    return { available:true, version, message:'FFmpeg is available on this backend.' };
+  } catch (err) {
+    return { available:false, version:null, message:'FFmpeg executable was not found. Install FFmpeg on the backend host before rendering.', detail:err.code || err.message || 'not_available' };
+  }
+}
+async function uploadRenderAsset(req,res,headers,url) {
+  const ip=req.socket.remoteAddress || 'unknown';
+  if (!allowedRate(ip)) return send(res,429,{error:'rate_limited',message:'Upload rate limit reached. Wait one minute before uploading again.'},headers);
+  const rawName = url.searchParams.get('name') || 'upload.bin';
+  const ext = path.extname(rawName).toLowerCase();
+  if (!RENDER_EXTENSIONS.has(ext)) return send(res,415,{error:'unsupported_media_type',message:'Allowed files: JPG, PNG, WebP, MP4, MOV, WebM, MP3, WAV, M4A and OGG.'},headers);
+  const contentType = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+  if (contentType && contentType !== 'application/octet-stream' && contentType !== RENDER_MIME[ext]) return send(res,415,{error:'content_type_mismatch',message:'The file extension and content type do not match.'},headers);
+  const chunks=[]; let size=0;
+  try {
+    for await (const chunk of req) { size += chunk.length; if (size > MAX_RENDER_ASSET) { send(res,413,{error:'file_too_large',message:'Maximum upload size is 150 MB per file.'},headers); req.destroy(); return; } chunks.push(chunk); }
+  } catch { return; }
+  if (!size) return send(res,400,{error:'empty_file',message:'The uploaded file is empty.'},headers);
+  const id=crypto.randomUUID(), filename=id+ext, destination=path.join(RENDER_ASSET_DIR,filename);
+  try {
+    await fs.promises.writeFile(destination,Buffer.concat(chunks),{flag:'wx'});
+    return send(res,201,{ok:true,id,filename,originalName:path.basename(rawName).slice(0,120),size,contentType:RENDER_MIME[ext],assetUrl:'/generated/render-assets/'+filename,stored:true},headers);
+  } catch (err) { return send(res,500,{error:'asset_store_failed',message:'Could not save the uploaded media on the backend.'},headers); }
+}
+
 const server = http.createServer(async (req,res) => {
   const url = new URL(req.url,`http://${req.headers.host || 'localhost'}`);
   const origin = req.headers.origin || '';
   const headers = corsHeaders(origin);
   if (origin && ALLOWED_ORIGIN && origin !== ALLOWED_ORIGIN) return send(res,403,{error:'origin_not_allowed',message:'This website origin is not allowed to use the AI backend.'});
   if (req.method === 'OPTIONS' && url.pathname.startsWith('/api/')) { res.writeHead(204,headers); return res.end(); }
-  if (req.method === 'GET' && url.pathname === '/api/health') return send(res,200,{ app:'MOTION GRAPHICS STUDIO AI',build:'0.14',status:'ok',aiProviderConfigured:Boolean(process.env.OPENAI_API_KEY),aiGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),imageGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),videoGenerationEnabled:Boolean(process.env.RUNWAYML_API_SECRET),videoProvider:'Runway Dev',videoModel:RUNWAY_MODEL,imageModel:OPENAI_IMAGE_MODEL,model:OPENAI_MODEL,elevenLabsConfigured:Boolean(process.env.ELEVENLABS_API_KEY),transcriptionConfigured:Boolean(process.env.OPENAI_API_KEY),audioStudioEnabled:Boolean(process.env.ELEVENLABS_API_KEY&&process.env.OPENAI_API_KEY) },headers);
+  if (req.method === 'GET' && url.pathname === '/api/health') { const ffmpeg=await ffmpegStatus(); return send(res,200,{ app:'MOTION GRAPHICS STUDIO AI',build:'0.15',status:'ok',ffmpegAvailable:ffmpeg.available,aiProviderConfigured:Boolean(process.env.OPENAI_API_KEY),aiGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),imageGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),videoGenerationEnabled:Boolean(process.env.RUNWAYML_API_SECRET),videoProvider:'Runway Dev',videoModel:RUNWAY_MODEL,imageModel:OPENAI_IMAGE_MODEL,model:OPENAI_MODEL,elevenLabsConfigured:Boolean(process.env.ELEVENLABS_API_KEY),transcriptionConfigured:Boolean(process.env.OPENAI_API_KEY),audioStudioEnabled:Boolean(process.env.ELEVENLABS_API_KEY&&process.env.OPENAI_API_KEY),renderInfrastructure:true },headers); }
+  if (req.method === 'GET' && url.pathname === '/api/render/capabilities') { const ffmpeg=await ffmpegStatus(); return send(res,200,{ok:true,build:'0.15',ffmpeg,assetUpload:{enabled:true,maxBytes:MAX_RENDER_ASSET,allowedExtensions:[...RENDER_EXTENSIONS]},rendering:{enabled:false,reason:'MP4 composition is scheduled for a later Phase 5 build.'}},headers); }
+  if (req.method === 'POST' && url.pathname === '/api/render/assets') return uploadRenderAsset(req,res,headers,url);
   if (req.method === 'POST' && url.pathname === '/api/video') return generateVideo(req,res,headers);
   if (req.method === 'POST' && url.pathname === '/api/audio/tts') return generateSpeech(req,res,headers);
   if (req.method === 'POST' && url.pathname === '/api/audio/transcribe') return transcribeAudio(req,res,headers);
@@ -296,4 +336,4 @@ const server = http.createServer(async (req,res) => {
   if (!filePath.startsWith(ROOT + path.sep)) return send(res,403,{error:'forbidden'});
   fs.readFile(filePath,(err,data)=>{ if(err){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'});return res.end('Not found');} res.writeHead(200,{'Content-Type':MIME[path.extname(filePath)]||'application/octet-stream','X-Content-Type-Options':'nosniff'}); if(req.method==='HEAD')return res.end();res.end(data); });
 });
-server.listen(PORT,HOST,()=>console.log(`Motion Graphics Studio AI Build 0.14 running on ${HOST}:${PORT}`));
+server.listen(PORT,HOST,()=>console.log(`Motion Graphics Studio AI Build 0.15 running on ${HOST}:${PORT}`));
