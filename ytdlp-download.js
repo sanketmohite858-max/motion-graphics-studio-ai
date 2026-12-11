@@ -5,316 +5,153 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 
+const ALLOWED_HOSTS = new Set([
+  'youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be',
+  'vimeo.com', 'www.vimeo.com', 'player.vimeo.com',
+  'dailymotion.com', 'www.dailymotion.com', 'dai.ly',
+  'archive.org', 'www.archive.org', 'pexels.com', 'www.pexels.com',
+  'pixabay.com', 'www.pixabay.com'
+]);
+const FORMATS = new Set(['best', '1080p', '720p', '480p']);
 const MAX_BYTES = 500 * 1024 * 1024;
 const MAX_ACTIVE = 2;
-const SUPPORTED_HOSTS = [
-  'youtube.com', 'youtu.be', 'vimeo.com', 'dailymotion.com',
-  'archive.org', 'pexels.com', 'pixabay.com'
-];
-const FORMATS = {
-  best: 'best[ext=mp4]/best',
-  '1080p': 'bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/best[height<=1080][ext=mp4]/best',
-  '720p': 'bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720][ext=mp4]/best',
-  '480p': 'bestvideo[height<=480][ext=mp4]+bestaudio[ext=m4a]/best[height<=480][ext=mp4]/best'
-};
-
+const START_LIMIT = 3;
+const WINDOW_MS = 10 * 60 * 1000;
 const jobs = new Map();
-const rateLimits = new Map();
+const starts = new Map();
 
 function validateVideoUrl(value) {
-  if (typeof value !== 'string' || !value.trim() || value.length > 2048) {
-    return { ok: false, message: 'Enter a valid video URL (maximum 2048 characters).' };
+  if (typeof value !== 'string' || value.length > 2048) return null;
+  let url;
+  try { url = new URL(value); } catch { return null; }
+  if (url.protocol !== 'https:' || !ALLOWED_HOSTS.has(url.hostname.toLowerCase())) return null;
+  if (url.username || url.password) return null;
+  return url;
+}
+
+function formatSelector(format) {
+  if (format === '1080p') return 'bestvideo[height<=1080]+bestaudio/best[height<=1080]';
+  if (format === '720p') return 'bestvideo[height<=720]+bestaudio/best[height<=720]';
+  if (format === '480p') return 'bestvideo[height<=480]+bestaudio/best[height<=480]';
+  return 'bestvideo+bestaudio/best';
+}
+
+function safeName(name) {
+  return path.basename(String(name || 'video')).replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 120) || 'video';
+}
+
+function createYtDlpHandler({ renderAssetDir, generatedDir, executable = process.env.YT_DLP_PATH || 'yt-dlp' } = {}) {
+  if (!renderAssetDir || !generatedDir) throw new TypeError('renderAssetDir and generatedDir are required');
+  fs.mkdirSync(renderAssetDir, { recursive: true });
+  const tempDir = path.join(generatedDir, 'ytdlp-temp');
+  fs.mkdirSync(tempDir, { recursive: true });
+
+  function json(res, status, body) {
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+    res.end(JSON.stringify(body));
   }
-  try {
-    const url = new URL(value.trim());
-    const hostname = url.hostname.toLowerCase().replace(/\.$/, '');
-    if (url.protocol !== 'https:' || url.username || url.password || url.port) {
-      return { ok: false, message: 'Only public HTTPS video URLs are accepted.' };
-    }
-    if (!SUPPORTED_HOSTS.some(host => hostname === host || hostname.endsWith('.' + host))) {
-      return { ok: false, message: 'This video host is not supported.' };
-    }
-    return { ok: true, url: url.toString(), hostname };
-  } catch {
-    return { ok: false, message: 'The video URL is not valid.' };
+  function getIp(req) { return req.socket?.remoteAddress || 'unknown'; }
+  function canStart(ip) {
+    const now = Date.now();
+    const entry = starts.get(ip) || { times: [] };
+    entry.times = entry.times.filter(t => now - t < WINDOW_MS);
+    if (entry.times.length >= START_LIMIT) { starts.set(ip, entry); return false; }
+    entry.times.push(now); starts.set(ip, entry); return true;
   }
-}
-
-function parseProgress(line) {
-  const match = String(line || '').match(/(\d{1,3}(?:\.\d+)?)%/);
-  return match ? Math.max(0, Math.min(99, Number(match[1]))) : null;
-}
-
-function json(res, status, data, headers) {
-  res.writeHead(status, {
-    'Content-Type': 'application/json; charset=utf-8',
-    'Cache-Control': 'no-store',
-    'X-Content-Type-Options': 'nosniff',
-    ...(headers || {})
-  });
-  res.end(JSON.stringify(data));
-  return true;
-}
-
-function requestIp(req) {
-  return req.socket && req.socket.remoteAddress || 'unknown';
-}
-
-function allowRequest(ip) {
-  const now = Date.now();
-  const item = rateLimits.get(ip) || { start: now, count: 0 };
-  if (now - item.start > 10 * 60 * 1000) {
-    item.start = now;
-    item.count = 0;
-  }
-  item.count += 1;
-  rateLimits.set(ip, item);
-  return item.count <= 3;
-}
-
-function readJson(req) {
-  return new Promise((resolve, reject) => {
-    let body = '';
-    let bytes = 0;
-    req.on('data', chunk => {
-      bytes += chunk.length;
-      if (bytes > 8192) {
-        reject(Object.assign(new Error('Request body is too large.'), { statusCode: 413 }));
-        req.destroy();
-        return;
-      }
-      body += chunk.toString('utf8');
+  function readBody(req) {
+    return new Promise((resolve, reject) => {
+      let data = '';
+      req.on('data', chunk => { data += chunk; if (Buffer.byteLength(data) > 8192) { reject(Object.assign(new Error('Request body too large.'), { status: 413 })); req.destroy(); } });
+      req.on('end', () => { try { resolve(JSON.parse(data || '{}')); } catch { reject(Object.assign(new Error('Invalid JSON.'), { status: 400 })); } });
+      req.on('error', reject);
     });
-    req.on('end', () => {
-      try { resolve(JSON.parse(body || '{}')); }
-      catch { reject(Object.assign(new Error('Invalid JSON body.'), { statusCode: 400 })); }
-    });
-    req.on('error', reject);
-  });
-}
-
-function checkBinary(binary) {
-  return new Promise(resolve => {
-    let child;
-    try {
-      child = spawn(binary, ['--version'], { stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
-    } catch {
-      resolve(null);
-      return;
-    }
-    let version = '';
-    child.stdout.on('data', chunk => { version += chunk.toString(); });
-    child.on('error', () => resolve(null));
-    child.on('close', code => resolve(code === 0 ? version.trim().slice(0, 100) : null));
-  });
-}
-
-function publicJob(job) {
-  return {
-    id: job.id,
-    status: job.status,
-    progress: job.progress,
-    message: job.message,
-    filename: job.filename || null,
-    originalName: job.originalName || null,
-    size: job.size || null,
-    contentType: job.contentType || null,
-    assetUrl: job.assetUrl || null,
-    error: job.error || null
-  };
-}
-
-function createYtDlpHandler({ renderAssetDir, generatedDir }) {
-  const binary = process.env.YT_DLP_PATH || 'yt-dlp';
-  const tempRoot = path.join(generatedDir, 'yt-dlp-tmp');
-
-  async function execute(job, sourceUrl, format) {
-    const jobDir = path.join(tempRoot, job.id);
-    await fs.promises.mkdir(jobDir, { recursive: true });
+  }
+  function publicJob(job) {
+    return { id: job.id, status: job.status, progress: job.progress, message: job.message, error: job.error || null,
+      filename: job.filename || null, originalName: job.originalName || null, contentType: job.contentType || null,
+      size: job.size || null, assetUrl: job.filename ? '/api/render/assets/' + encodeURIComponent(job.filename) : null };
+  }
+  function run(job, url, format) {
+    const output = path.join(tempDir, job.id + '.%(ext)s');
     const args = [
-      '--ignore-config', '--no-playlist', '--no-warnings', '--no-call-home',
-      '--newline', '--restrict-filenames', '--socket-timeout', '20',
-      '--retries', '2', '--fragment-retries', '2',
-      '--max-filesize', String(MAX_BYTES),
-      '--format', format, '--merge-output-format', 'mp4',
-      '--output', path.join(jobDir, '%(id)s.%(ext)s'),
-      '--print', 'after_move:filepath', sourceUrl
+      '--no-playlist', '--no-warnings', '--newline', '--no-part', '--max-filesize', String(MAX_BYTES),
+      '-f', formatSelector(format), '--merge-output-format', 'mp4',
+      '--print', 'after_move:filepath', '-o', output, url
     ];
-
-    job.status = 'downloading';
-    job.message = 'Downloading authorized video…';
-
-    await new Promise((resolve, reject) => {
-      let stdout = '';
-      let stderr = '';
-      let settled = false;
-      const finish = error => {
-        if (settled) return;
-        settled = true;
-        job.process = null;
-        error ? reject(error) : resolve();
-      };
-
-      let child;
-      try {
-        child = spawn(binary, args, {
-          cwd: jobDir,
-          stdio: ['ignore', 'pipe', 'pipe'],
-          windowsHide: true
-        });
-      } catch (error) {
-        finish(error);
-        return;
-      }
-      job.process = child;
-
-      const consume = chunk => {
-        for (const line of chunk.toString().split(/\r?\n/)) {
-          const pct = parseProgress(line);
-          if (pct !== null) {
-            job.progress = Math.max(job.progress, pct);
-            job.message = 'Downloading… ' + Math.round(job.progress) + '%';
-          }
-        }
-      };
-
-      child.stdout.on('data', chunk => {
-        stdout = (stdout + chunk.toString()).slice(-10000);
-        consume(chunk);
-      });
-      child.stderr.on('data', chunk => {
-        stderr = (stderr + chunk.toString()).slice(-3000);
-        consume(chunk);
-      });
-      child.on('error', finish);
-      child.on('close', code => {
-        if (job.cancelled) return finish(new Error('Download cancelled.'));
-        if (code !== 0) return finish(new Error(stderr.trim().slice(-1000) || 'yt-dlp failed.'));
-        job.outputPath = stdout.split(/\r?\n/).map(x => x.trim()).filter(x => path.isAbsolute(x)).pop();
-        finish();
-      });
+    const child = spawn(executable, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+    job.child = child;
+    let stdout = '', stderr = '';
+    child.stdout.on('data', chunk => {
+      stdout += chunk.toString();
+      const match = stdout.match(/(\d{1,3}(?:\.\d+)?)%/g);
+      if (match) job.progress = Math.max(job.progress, Math.min(99, Number(match[match.length - 1].replace('%', '')) || 0));
+      const lines = stdout.split(/\r?\n/).filter(Boolean);
+      const fileLine = lines.find(line => line.startsWith(tempDir + path.sep));
+      if (fileLine) job.outputPath = fileLine.trim();
     });
-
-    if (!job.outputPath) {
-      const names = await fs.promises.readdir(jobDir);
-      const found = names.find(name => /\.(mp4|webm|mov)$/i.test(name));
-      if (found) job.outputPath = path.join(jobDir, found);
-    }
-    if (!job.outputPath) throw new Error('No video file was produced.');
-
-    const resolved = path.resolve(job.outputPath);
-    const relative = path.relative(path.resolve(jobDir), resolved);
-    if (!relative || relative.startsWith('..') || path.isAbsolute(relative)) {
-      throw new Error('Downloaded file failed the storage safety check.');
-    }
-
-    const extension = path.extname(resolved).toLowerCase();
-    const contentTypes = {
-      '.mp4': 'video/mp4',
-      '.webm': 'video/webm',
-      '.mov': 'video/quicktime'
-    };
-    if (!contentTypes[extension]) throw new Error('Unsupported video output format.');
-
-    const stat = await fs.promises.stat(resolved);
-    if (!stat.isFile() || stat.size < 1 || stat.size > MAX_BYTES) {
-      throw new Error('Downloaded video is empty or exceeds 500 MB.');
-    }
-
-    const filename = crypto.randomUUID() + extension;
-    await fs.promises.rename(resolved, path.join(renderAssetDir, filename));
-    await fs.promises.rm(jobDir, { recursive: true, force: true });
-
-    job.status = 'completed';
-    job.progress = 100;
-    job.filename = filename;
-    job.originalName = path.basename(resolved).slice(0, 120);
-    job.size = stat.size;
-    job.contentType = contentTypes[extension];
-    job.assetUrl = '/generated/render-assets/' + filename;
-    job.message = 'Downloaded and imported into Studio Render Assets.';
+    child.stderr.on('data', chunk => { stderr = (stderr + chunk.toString()).slice(-5000); });
+    child.on('error', err => finishFailure(job, err.message));
+    child.on('close', code => {
+      if (job.status === 'cancelled') return cleanup(job);
+      if (code !== 0) return finishFailure(job, stderr.trim() || `yt-dlp exited with code ${code}`);
+      const candidates = fs.readdirSync(tempDir).filter(name => name.startsWith(job.id + '.') && !name.endsWith('.part'));
+      const source = job.outputPath && fs.existsSync(job.outputPath) ? job.outputPath : (candidates.length ? path.join(tempDir, candidates[0]) : null);
+      if (!source || !fs.existsSync(source)) return finishFailure(job, 'Downloaded file was not found.');
+      const size = fs.statSync(source).size;
+      if (!size || size > MAX_BYTES) return finishFailure(job, 'Downloaded file exceeds the 500 MB limit or is empty.');
+      const ext = path.extname(source).toLowerCase();
+      const allowed = new Set(['.mp4', '.webm', '.mov', '.mkv', '.mp3', '.m4a', '.wav']);
+      if (!allowed.has(ext)) return finishFailure(job, 'Unsupported downloaded media format.');
+      const filename = crypto.randomUUID() + ext;
+      const destination = path.join(renderAssetDir, filename);
+      fs.renameSync(source, destination);
+      job.filename = filename; job.originalName = safeName(path.basename(source)); job.size = size;
+      job.contentType = ({ '.mp4':'video/mp4', '.webm':'video/webm', '.mov':'video/quicktime', '.mkv':'video/x-matroska', '.mp3':'audio/mpeg', '.m4a':'audio/mp4', '.wav':'audio/wav' })[ext];
+      job.status = 'completed'; job.progress = 100; job.message = 'Imported into Render Assets.';
+      cleanup(job);
+    });
   }
+  function cleanup(job) {
+    try { for (const name of fs.readdirSync(tempDir)) if (name.startsWith(job.id + '.')) fs.rmSync(path.join(tempDir, name), { force: true }); } catch {}
+    job.child = null;
+  }
+  function finishFailure(job, message) { job.status = 'failed'; job.error = String(message).slice(0, 500); job.message = 'Download failed.'; cleanup(job); }
 
-  return async function handleYtDlp(req, res, url, headers) {
+  return async function handleYtDlp(req, res, url) {
     const pathname = url.pathname;
-
-    if (pathname === '/api/media/download/capabilities' && req.method === 'GET') {
-      const version = await checkBinary(binary);
-      return json(res, 200, {
-        ok: true,
-        available: Boolean(version),
-        version,
-        formats: Object.keys(FORMATS),
-        maxFileSizeBytes: MAX_BYTES,
-        supportedHosts: SUPPORTED_HOSTS
-      }, headers);
+    if (!pathname.startsWith('/api/media/download')) return false;
+    if (req.method === 'GET' && pathname === '/api/media/download/capabilities') {
+      const { execFile } = require('node:child_process');
+      execFile(executable, ['--version'], { timeout: 5000 }, (err, stdout) => json(res, 200, { available: !err, version: err ? null : stdout.trim(), formats: [...FORMATS] }));
+      return true;
     }
-
-    if (pathname === '/api/media/download' && req.method === 'POST') {
-      const ip = requestIp(req);
-      if (!allowRequest(ip)) {
-        return json(res, 429, { message: 'Maximum 3 download requests per 10 minutes.' }, headers);
-      }
-      if ([...jobs.values()].filter(j => ['queued', 'downloading'].includes(j.status)).length >= MAX_ACTIVE) {
-        return json(res, 429, { message: 'Two downloads are already active. Try again shortly.' }, headers);
-      }
-
+    if (req.method === 'POST' && pathname === '/api/media/download') {
       let body;
-      try { body = await readJson(req); }
-      catch (error) { return json(res, error.statusCode || 400, { message: error.message }, headers); }
-
-      if (body.authorized !== true) {
-        return json(res, 400, { message: 'Confirm that you own this video or have permission to download it.' }, headers);
-      }
-      const checked = validateVideoUrl(body.url);
-      if (!checked.ok) return json(res, 400, { message: checked.message }, headers);
-
-      const format = FORMATS[body.format || 'best'];
-      if (!format) return json(res, 400, { message: 'Choose a supported format preset.' }, headers);
-
-      const version = await checkBinary(binary);
-      if (!version) {
-        return json(res, 503, { message: 'yt-dlp is not installed or executable on the backend.' }, headers);
-      }
-
-      const job = {
-        id: crypto.randomUUID(),
-        owner: ip,
-        status: 'queued',
-        progress: 0,
-        message: 'Download queued…',
-        process: null,
-        cancelled: false
-      };
-      jobs.set(job.id, job);
-
-      execute(job, checked.url, format).catch(async error => {
-        job.status = job.cancelled ? 'cancelled' : 'failed';
-        job.error = String(error.message || 'Download failed.').replace(/[\u0000-\u001f]/g, ' ').slice(0, 1000);
-        job.message = job.status;
-        await fs.promises.rm(path.join(tempRoot, job.id), { recursive: true, force: true }).catch(() => {});
-      });
-
-      return json(res, 202, { ok: true, job: publicJob(job) }, headers);
+      try { body = await readBody(req); } catch (err) { json(res, err.status || 400, { message: err.message }); return true; }
+      const parsed = validateVideoUrl(body.url);
+      if (!parsed) { json(res, 400, { message: 'Use a valid HTTPS URL from a supported video host.' }); return true; }
+      if (body.authorized !== true) { json(res, 400, { message: 'Confirm that you own or have permission to download this video.' }); return true; }
+      const format = FORMATS.has(body.format) ? body.format : 'best';
+      const active = [...jobs.values()].filter(j => j.status === 'queued' || j.status === 'downloading').length;
+      if (active >= MAX_ACTIVE) { json(res, 429, { message: 'Two downloads are already active. Try again later.' }); return true; }
+      if (!canStart(getIp(req))) { json(res, 429, { message: 'Download start limit reached. Try again in 10 minutes.' }); return true; }
+      const job = { id: crypto.randomUUID(), status: 'downloading', progress: 0, message: 'Download started.' };
+      jobs.set(job.id, job); run(job, parsed.toString(), format); json(res, 202, { job: publicJob(job) }); return true;
     }
-
-    const match = pathname.match(/^\/api\/media\/download\/([0-9a-f-]{36})$/i);
-    if (match && (req.method === 'GET' || req.method === 'DELETE')) {
+    const match = pathname.match(/^\/api\/media\/download\/([a-f0-9-]{36})$/i);
+    if (req.method === 'GET' && match) {
       const job = jobs.get(match[1]);
-      if (!job || job.owner !== requestIp(req)) {
-        return json(res, 404, { message: 'Download job not found.' }, headers);
-      }
-      if (req.method === 'DELETE') {
-        job.cancelled = true;
-        if (job.process) job.process.kill('SIGTERM');
-        job.status = 'cancelled';
-        job.message = 'Download cancelled.';
-      }
-      return json(res, 200, { ok: true, job: publicJob(job) }, headers);
+      if (!job) { json(res, 404, { message: 'Download job not found.' }); return true; }
+      json(res, 200, { job: publicJob(job) }); return true;
     }
-
-    return false;
+    if (req.method === 'DELETE' && match) {
+      const job = jobs.get(match[1]);
+      if (!job) { json(res, 404, { message: 'Download job not found.' }); return true; }
+      if (job.child) { job.status = 'cancelled'; job.message = 'Download cancelled.'; job.child.kill('SIGTERM'); }
+      json(res, 200, { job: publicJob(job) }); return true;
+    }
+    json(res, 405, { message: 'Method not allowed.' }); return true;
   };
 }
 
-module.exports = { createYtDlpHandler, validateVideoUrl, parseProgress };
+module.exports = { createYtDlpHandler, validateVideoUrl, formatSelector, ALLOWED_HOSTS, MAX_BYTES };

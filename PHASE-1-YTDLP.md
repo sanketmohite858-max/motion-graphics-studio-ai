@@ -1,37 +1,45 @@
-# Phase 1 — Authorized yt-dlp Video Import
+# Phase 1 — Authorized yt-dlp media import
 
-This module adds a downloader panel to the existing Studio and imports completed files into the existing `generated/render-assets/` storage. The frontend appends the imported filename to the existing `renderSequenceNames` field.
+This module adds a backend endpoint for importing videos that the user owns or is explicitly authorized to download. It is not a DRM bypass and must only be used in compliance with copyright law and each platform's terms.
 
-## Backend prerequisites
+## Files
+- `lib/ytdlp-download.js` — download job handler and validation.
+- `tests/ytdlp-download.test.js` — unit tests.
 
-Install `yt-dlp` in the Render service environment. Example Render Build Command, if Python and pip are available:
+## Server integration
+In `server.js`, add beside the other `require` declarations:
 
-```sh
-pip install yt-dlp && npm install
+```js
+const { createYtDlpHandler } = require('./lib/ytdlp-download');
 ```
 
-If the executable is not on PATH, set the server-side environment variable `YT_DLP_PATH` to its absolute path. Keep this variable out of frontend files and Git.
+Immediately after `RENDER_ASSET_DIR` is created:
 
-FFmpeg is recommended for merging separate video/audio streams. The module does not add a paid API.
+```js
+const handleYtDlp = createYtDlpHandler({ renderAssetDir: RENDER_ASSET_DIR, generatedDir: GENERATED_DIR });
+```
 
-## Render storage warning
+In the request router, after `const url = new URL(...)` and before the 404 fallback, add:
 
-Render's filesystem may be ephemeral unless a persistent disk is configured. Configure persistent storage for `generated/` if downloaded media must survive restarts and deployments.
+```js
+if (url.pathname.startsWith('/api/media/download')) {
+  const handled = await handleYtDlp(req, res, url);
+  if (handled) return;
+}
+```
 
-## API routes
+The router function must be `async` for this `await` call. Do not replace the existing server file.
 
+## Runtime requirements
+- Node.js 18 or newer.
+- `yt-dlp` installed on the backend and available on PATH, or set `YT_DLP_PATH` server-side.
+- FFmpeg installed for merging separate video/audio streams.
+- Persistent storage recommended for `generated/render-assets/` on hosts with ephemeral filesystems.
+
+## API
 - `GET /api/media/download/capabilities`
-- `POST /api/media/download` with `{ "url": "...", "format": "best|1080p|720p|480p", "authorized": true }`
+- `POST /api/media/download` with `{ "url": "https://...", "format": "best|1080p|720p|480p", "authorized": true }`
 - `GET /api/media/download/:jobId`
 - `DELETE /api/media/download/:jobId`
 
-## Safeguards
-
-- HTTPS-only supported-host allowlist.
-- User confirmation of ownership or permission.
-- 500 MB maximum output.
-- Two concurrent jobs.
-- Three starts per IP per 10 minutes.
-- Job polling/cancellation restricted to the originating IP.
-
-The authorization checkbox is only a user attestation. It does not verify legal rights or override platform terms, copyright, privacy, or licensing restrictions. Only download content you own or are explicitly authorized to use.
+The module limits downloads to an explicit host allowlist, requires an authorization confirmation, caps files at 500 MB, limits concurrent jobs to two, and rate-limits starts per IP. Review the allowlist and hosting policy before production use.

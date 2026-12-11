@@ -1,0 +1,22 @@
+MOTION GRAPHICS STUDIO AI — PHASE 1 FILES
+
+ZIP extract केल्यानंतर या चार फाइल्स दिसतील:
+1) lib/ytdlp-download.js
+2) tests/ytdlp-download.test.js
+3) docs/PHASE-1-YTDLP.md
+4) .github/workflows/phase-1-ytdlp.yml
+
+महत्त्वाचे: ZIP फाइल थेट GitHub repository मध्ये upload करू नका. आधी Extract करा.
+
+Android वर GitHub app/website:
+1. Repository उघडा.
+2. Add file > Upload files निवडा.
+3. Extract केलेल्या चार फाइल्स निवडा. शक्य असल्यास चार parent folders एकत्र निवडा; folder structure जतन झाली आहे याची खात्री करा.
+4. GitHub mobile वर folder upload होत नसेल तर Add file > Create new file वापरा. प्रत्येक फाइलसाठी खालील पूर्ण नाव द्या:
+   lib/ytdlp-download.js
+   tests/ytdlp-download.test.js
+   docs/PHASE-1-YTDLP.md
+   .github/workflows/phase-1-ytdlp.yml
+5. प्रत्येक फाइलचा content संबंधित फाइलमधून copy/paste करा आणि Commit changes करा.
+
+हे चार files upload केल्यानेच feature live होत नाही. server.js, index.html आणि app.js integration तसेच Render वर yt-dlp/FFmpeg setup अजून करायचे आहे. Existing files overwrite करू नका.

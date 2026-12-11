@@ -1,24 +1,22 @@
 name: Phase 1 yt-dlp checks
-
 on:
   push:
-    branches: [feature/phase-1-ytdlp-download]
+    paths:
+      - 'lib/ytdlp-download.js'
+      - 'tests/ytdlp-download.test.js'
+      - '.github/workflows/phase-1-ytdlp.yml'
   pull_request:
-    branches: [main]
-
+    paths:
+      - 'lib/ytdlp-download.js'
+      - 'tests/ytdlp-download.test.js'
+      - '.github/workflows/phase-1-ytdlp.yml'
 jobs:
-  syntax-and-tests:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Syntax checks
-        run: |
-          node --check server.js
-          node --check app.js
-          node --check ytdlp-studio.js
-          node --check lib/ytdlp-download.js
-      - name: Unit tests
-        run: node --test
+      - run: node --check lib/ytdlp-download.js
+      - run: node --test tests/ytdlp-download.test.js
