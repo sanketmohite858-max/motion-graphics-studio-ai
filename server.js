@@ -1,4 +1,4 @@
-// MOTION GRAPHICS STUDIO AI — Build 0.14
+// MOTION GRAPHICS STUDIO AI — Build 0.16
 // Secure server-side OpenAI Responses API integration. API keys never reach the browser.
 const http = require('node:http');
 const fs = require('node:fs');
@@ -313,15 +313,48 @@ async function uploadRenderAsset(req,res,headers,url) {
   } catch (err) { return send(res,500,{error:'asset_store_failed',message:'Could not save the uploaded media on the backend.'},headers); }
 }
 
+async function renderBasicStill(req,res,headers) {
+  const ffmpeg=await ffmpegStatus();
+  if(!ffmpeg.available) return send(res,503,{error:'ffmpeg_unavailable',message:'FFmpeg is not installed on this backend host.'},headers);
+  let body; try { body=await readJson(req,res); } catch(err) { return send(res,err.status||400,{error:'bad_request',message:err.message},headers); }
+  const items=Array.isArray(body.assets)?body.assets:[];
+  if(items.length<1||items.length>8) return send(res,400,{error:'invalid_assets',message:'Choose between 1 and 8 uploaded still images.'},headers);
+  const inputs=[]; let totalDuration=0;
+  for(const item of items){
+    const filename=String(item.filename||'');
+    if(!/^[0-9a-f-]{36}\.(jpg|jpeg|png|webp)$/i.test(filename)) return send(res,400,{error:'invalid_asset_name',message:'Only uploaded JPG, PNG or WebP assets are accepted.'},headers);
+    const duration=Math.max(1,Math.min(30,Number(item.duration)||5)); totalDuration+=duration;
+    const file=path.join(RENDER_ASSET_DIR,filename);
+    try { const st=await fs.promises.stat(file); if(!st.isFile()||st.size>MAX_RENDER_ASSET) throw new Error(); }
+    catch { return send(res,404,{error:'asset_not_found',message:`Uploaded image ${filename} was not found on the backend.`},headers); }
+    inputs.push({file,duration});
+  }
+  if(totalDuration>120) return send(res,400,{error:'duration_limit',message:'Total basic render duration must be 120 seconds or less.'},headers);
+  const id=crypto.randomUUID(), outputName=`basic-render-${id}.mp4`, outputPath=path.join(VIDEO_DIR,outputName);
+  const args=[]; inputs.forEach(x=>args.push('-loop','1','-t',String(x.duration),'-i',x.file));
+  const filters=inputs.map((x,i)=>`[${i}:v]scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p[v${i}]`).join(';');
+  const concat=inputs.map((x,i)=>`[v${i}]`).join('')+`concat=n=${inputs.length}:v=1:a=0[outv]`;
+  args.push('-filter_complex',filters+';'+concat,'-map','[outv]','-an','-c:v','libx264','-preset','veryfast','-crf','23','-movflags','+faststart','-t',String(totalDuration),'-y',outputPath);
+  try {
+    await execFileAsync('ffmpeg',args,{timeout:180000,maxBuffer:4*1024*1024});
+    const st=await fs.promises.stat(outputPath);
+    return send(res,201,{ok:true,build:'0.16',filename:outputName,url:'/generated/videos/'+outputName,size:st.size,duration:totalDuration,width:1080,height:1920,fps:30,videoCodec:'H.264',audioIncluded:false,message:'Basic still-image MP4 rendered successfully. Audio, transitions and animated overlays are not included in this build.'},headers);
+  } catch(err) {
+    await fs.promises.rm(outputPath,{force:true}).catch(()=>{});
+    return send(res,500,{error:'render_failed',message:String(err.stderr||err.message||'FFmpeg render failed.').slice(-1200)},headers);
+  }
+}
+
 const server = http.createServer(async (req,res) => {
   const url = new URL(req.url,`http://${req.headers.host || 'localhost'}`);
   const origin = req.headers.origin || '';
   const headers = corsHeaders(origin);
   if (origin && ALLOWED_ORIGIN && origin !== ALLOWED_ORIGIN) return send(res,403,{error:'origin_not_allowed',message:'This website origin is not allowed to use the AI backend.'});
   if (req.method === 'OPTIONS' && url.pathname.startsWith('/api/')) { res.writeHead(204,headers); return res.end(); }
-  if (req.method === 'GET' && url.pathname === '/api/health') { const ffmpeg=await ffmpegStatus(); return send(res,200,{ app:'MOTION GRAPHICS STUDIO AI',build:'0.15',status:'ok',ffmpegAvailable:ffmpeg.available,aiProviderConfigured:Boolean(process.env.OPENAI_API_KEY),aiGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),imageGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),videoGenerationEnabled:Boolean(process.env.RUNWAYML_API_SECRET),videoProvider:'Runway Dev',videoModel:RUNWAY_MODEL,imageModel:OPENAI_IMAGE_MODEL,model:OPENAI_MODEL,elevenLabsConfigured:Boolean(process.env.ELEVENLABS_API_KEY),transcriptionConfigured:Boolean(process.env.OPENAI_API_KEY),audioStudioEnabled:Boolean(process.env.ELEVENLABS_API_KEY&&process.env.OPENAI_API_KEY),renderInfrastructure:true },headers); }
-  if (req.method === 'GET' && url.pathname === '/api/render/capabilities') { const ffmpeg=await ffmpegStatus(); return send(res,200,{ok:true,build:'0.15',ffmpeg,assetUpload:{enabled:true,maxBytes:MAX_RENDER_ASSET,allowedExtensions:[...RENDER_EXTENSIONS]},rendering:{enabled:false,reason:'MP4 composition is scheduled for a later Phase 5 build.'}},headers); }
+  if (req.method === 'GET' && url.pathname === '/api/health') { const ffmpeg=await ffmpegStatus(); return send(res,200,{ app:'MOTION GRAPHICS STUDIO AI',build:'0.16',status:'ok',ffmpegAvailable:ffmpeg.available,aiProviderConfigured:Boolean(process.env.OPENAI_API_KEY),aiGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),imageGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),videoGenerationEnabled:Boolean(process.env.RUNWAYML_API_SECRET),videoProvider:'Runway Dev',videoModel:RUNWAY_MODEL,imageModel:OPENAI_IMAGE_MODEL,model:OPENAI_MODEL,elevenLabsConfigured:Boolean(process.env.ELEVENLABS_API_KEY),transcriptionConfigured:Boolean(process.env.OPENAI_API_KEY),audioStudioEnabled:Boolean(process.env.ELEVENLABS_API_KEY&&process.env.OPENAI_API_KEY),renderInfrastructure:true },headers); }
+  if (req.method === 'GET' && url.pathname === '/api/render/capabilities') { const ffmpeg=await ffmpegStatus(); return send(res,200,{ok:true,build:'0.16',ffmpeg,assetUpload:{enabled:true,maxBytes:MAX_RENDER_ASSET,allowedExtensions:[...RENDER_EXTENSIONS]},rendering:{enabled:ffmpeg.available,basicStillImages:true,maxImages:8,maxDurationSeconds:120,output:'1080x1920 H.264 30fps',audio:false}},headers); }
   if (req.method === 'POST' && url.pathname === '/api/render/assets') return uploadRenderAsset(req,res,headers,url);
+  if (req.method === 'POST' && url.pathname === '/api/render/basic') return renderBasicStill(req,res,headers);
   if (req.method === 'POST' && url.pathname === '/api/video') return generateVideo(req,res,headers);
   if (req.method === 'POST' && url.pathname === '/api/audio/tts') return generateSpeech(req,res,headers);
   if (req.method === 'POST' && url.pathname === '/api/audio/transcribe') return transcribeAudio(req,res,headers);
@@ -336,4 +369,4 @@ const server = http.createServer(async (req,res) => {
   if (!filePath.startsWith(ROOT + path.sep)) return send(res,403,{error:'forbidden'});
   fs.readFile(filePath,(err,data)=>{ if(err){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'});return res.end('Not found');} res.writeHead(200,{'Content-Type':MIME[path.extname(filePath)]||'application/octet-stream','X-Content-Type-Options':'nosniff'}); if(req.method==='HEAD')return res.end();res.end(data); });
 });
-server.listen(PORT,HOST,()=>console.log(`Motion Graphics Studio AI Build 0.15 running on ${HOST}:${PORT}`));
+server.listen(PORT,HOST,()=>console.log(`Motion Graphics Studio AI Build 0.16 running on ${HOST}:${PORT}`));
