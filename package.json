@@ -2,7 +2,7 @@
   "name": "motion-graphics-studio-ai",
   "version": "0.6.0",
   "private": true,
-  "description": "Mobile-first documentary motion graphics studio \u2014 scene-level GSAP motion engine preview",
+  "description": "Mobile-first documentary motion graphics studio \u2014 secure backend foundation",
   "scripts": {
     "start": "node server.js"
   }

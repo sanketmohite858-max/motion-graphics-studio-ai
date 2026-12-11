@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10131b"><title>Motion Graphics Studio AI · Build 0.6</title>
-<link rel="stylesheet" href="./styles.css"></head><body><div class="top">MOTION GRAPHICS STUDIO AI · BUILD 0.6</div><main class="shell">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10131b"><title>Motion Graphics Studio AI · Build 0.6.1</title>
+<link rel="stylesheet" href="./styles.css"></head><body><div class="top">MOTION GRAPHICS STUDIO AI · BUILD 0.6.1</div><main class="shell">
 <section class="hero"><div class="eyebrow">CREATIVE PRODUCTION WORKSPACE</div><h1>Turn ideas into<br><em>moving stories.</em></h1><p>Build a scene-by-scene storyboard, edit Marathi narration, add your own footage and preview motion.</p></section>
 <section class="panel"><div class="heading"><div><div class="eyebrow">PROJECT BRIEF</div><h2>New production</h2></div><span class="status">LOCAL DRAFT</span></div>
 <label>Project title</label><input id="projectTitle" value="Sangli Turmeric Documentary">
@@ -8,7 +8,7 @@
 <div class="grid"><div><label>Target duration</label><select id="duration"><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select></div><div><label>Number of scenes</label><select id="count"><option>4</option><option selected>5</option><option>6</option></select></div></div>
 <button class="primary full" id="generate">✦ Generate storyboard draft</button><div class="feedback" id="feedback">Template-based local draft assistant. Live AI generation is not connected yet.</div></section>
 <section class="panel"><div class="heading"><div><div class="eyebrow">LIVE CANVAS</div><h2>Scene preview</h2></div><span class="mono" id="counter">SCENE 01</span></div>
-<div class="previewWrap"><div class="preview" id="preview"><div class="kicker" id="kicker">AGRICULTURE · MAHARASHTRA</div><div class="title" id="title">THE GOLD<br><i>OF SANGLI</i></div><div class="sub" id="sub">A story of soil, skill and turmeric.</div><div class="index" id="index">01 — ORIGIN</div></div></div>
+<div class="previewWrap"><div class="preview" id="preview"><svg class="motion-svg" id="motionSvg" viewBox="0 0 400 711" aria-hidden="true"><path id="motionPath" d="M28 560 H372"/><circle id="motionOrb" cx="330" cy="130" r="42"/></svg><div class="kicker" id="kicker">AGRICULTURE · MAHARASHTRA</div><div class="title" id="title">THE GOLD<br><i>OF SANGLI</i></div><div class="sub" id="sub">A story of soil, skill and turmeric.</div><div class="index" id="index">01 — ORIGIN</div></div></div>
 <div class="buttons"><button class="secondary" id="prev">← Previous</button><button class="primary" id="animate">▶ Preview scene</button><button class="secondary" id="next">Next →</button></div>
 <div class="eyebrow" style="margin-top:17px">GSAP TIMELINE PREVIEW</div><div class="timeline"><div class="bar" id="bar"></div></div><div class="mono" id="time">00:00 / 00:30</div>
 <div class="buttons" style="margin-top:10px"><button class="primary" id="play">▶ Play sequence</button><button class="secondary" id="pause">Ⅱ Pause</button><button class="secondary" id="restart">↻ Restart</button></div></section>
@@ -17,33 +17,12 @@
 <label>Supporting line</label><input id="editSub">
 <label>Marathi voice-over</label><textarea id="voice" rows="3"></textarea>
 <label>Visual direction / footage</label><textarea id="visual" rows="2"></textarea>
-<div class="grid"><div><label>Duration (seconds)</label><input id="seconds" type="number" min="3" max="60"></div><div><label>Motion treatment</label><select id="motion"><option value="rise">Cinematic rise</option><option value="wipe">Editorial wipe</option><option value="zoom">Slow zoom</option><option value="reveal">Kinetic reveal</option></select></div></div>
+<div class="grid"><div><label>Duration (seconds)</label><input id="seconds" type="number" min="3" max="60"></div><div><label>Motion treatment · live preview</label><select id="motion"><option value="rise">Cinematic rise</option><option value="wipe">Editorial wipe</option><option value="zoom">Slow zoom</option><option value="reveal">Kinetic reveal</option><option value="glitch">Digital glitch</option><option value="fade">Minimal fade</option><option value="stagger">Staggered rise</option><option value="focus">Focus reveal</option></select></div></div>
+<div class="grid"><div><label>Typography animation</label><select id="typeMotion"><option value="words">Word reveal</option><option value="fade">Soft fade</option><option value="slide">Slide up</option><option value="scale">Scale in</option><option value="letters">Letter spacing</option></select></div><div><label>Scene transition</label><select id="transition"><option value="crossfade">Crossfade</option><option value="wipe">Wipe reveal</option><option value="zoom">Zoom transition</option><option value="cut">Clean cut</option></select></div></div>
 <label>Scene image / video</label><input id="media" type="file" accept="image/*,video/mp4,video/webm,video/quicktime">
 <div class="buttons" style="margin-top:10px"><button class="primary" id="apply">Apply changes</button><button class="secondary" id="remove">Remove media</button></div><div class="feedback" id="mediaInfo">Media preview stays in this browser tab. It is not uploaded or saved in JSON.</div></section>
 
-
-<section class="panel" id="motionStudio">
-  <div class="heading"><div><div class="eyebrow">PHASE 2 · MOTION ENGINE</div><h2>Motion graphics studio</h2></div><span class="status">BUILD 0.6</span></div>
-  <p>Choose a visual treatment for the selected scene. Settings are saved with that scene and included in project JSON.</p>
-  <label>Motion style preset</label>
-  <select id="motionPreset">
-    <option value="cinematic">01 · Cinematic title</option>
-    <option value="editorial">02 · Editorial wipe</option>
-    <option value="kinetic">03 · Kinetic typography</option>
-    <option value="minimal">04 · Minimal fade</option>
-    <option value="scale">05 · Dynamic scale</option>
-    <option value="glitch">06 · Digital glitch</option>
-    <option value="focus">07 · Focus reveal</option>
-    <option value="rise">08 · Staggered rise</option>
-  </select>
-  <div class="grid">
-    <div><label>Animation speed</label><select id="motionSpeed"><option value="slow">Slow · 1.4s</option><option value="normal" selected>Normal · 0.9s</option><option value="fast">Fast · 0.55s</option></select></div>
-    <div><label>Graphic accent</label><select id="motionAccent"><option value="line">Moving line</option><option value="orb">Glow orb</option><option value="frame">Corner frame</option><option value="none">No accent</option></select></div>
-  </div>
-  <div class="buttons"><button class="primary" id="applyMotion">Apply to selected scene</button><button class="secondary" id="previewMotion">▶ Preview motion</button></div>
-  <div class="feedback" id="motionFeedback">Select a scene, choose a preset and apply it. This is a browser preview engine; MP4 rendering is not included yet.</div>
-</section>
-
+<section class="panel"><div class="heading"><div><div class="eyebrow">PHASE 2 · MOTION ENGINE</div><h2>Motion controls</h2></div><span class="status">BUILD 0.6.1</span></div><label>Animation speed</label><select id="speed"><option value="0.7">Fast</option><option value="1" selected>Normal</option><option value="1.5">Slow</option></select><p>Choose a motion treatment to preview it immediately. Each scene keeps its own motion and typography settings. MP4 rendering is not included yet.</p></section>
 <section class="panel" id="backendPanel">
   <div class="heading"><div><div class="eyebrow">PHASE 3 · BACKEND FOUNDATION</div><h2>AI service connection</h2></div><span class="status" id="backendStatus">NOT CHECKED</span></div>
   <p id="backendMessage">The secure backend is optional. GitHub Pages can still run the existing local editor. AI analysis will remain unavailable until a backend and server-side API key are configured.</p>

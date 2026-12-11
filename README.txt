@@ -1,57 +1,57 @@
 MOTION GRAPHICS STUDIO AI — BUILD 0.6
 
-WHAT CHANGED
-- Preserved the Build 0.4 dashboard, project brief, template storyboard, scene editor,
-  Marathi voice-over fields, local media previews, GSAP preview controls and JSON export.
-- Moved inline CSS into styles.css and inline JavaScript into app.js.
-- Added an optional Node.js backend foundation in server.js.
-- Added GET /api/health for backend status.
-- Added a frontend backend-connection check.
-- Added package.json, .env.example and .gitignore.
+ROADMAP POSITION
+- Preserves the Build 0.5 Studio Interface and backend foundation.
+- Extends Phase 2 with a scene-wise Motion Engine preview.
+
+PHASE 2 FEATURES ADDED
+- Eight scene motion treatments: cinematic rise, editorial wipe, slow zoom, kinetic reveal,
+  digital glitch, minimal fade, staggered rise and focus reveal.
+- Five typography animation treatments: word/clip reveal, soft fade, slide up, scale in,
+  and letter-spacing reveal.
+- Four transition styles: crossfade, wipe reveal, zoom transition and clean cut.
+- Fast / Normal / Slow preview speed.
+- Animated SVG line and glow-orb accents.
+- GSAP-based sequence timeline with scene duration progression, pause and restart.
+- Scene motion and transition settings are included in project JSON export.
+
+PRESERVED FROM EARLIER BUILDS
+- Project brief and local template storyboard draft.
+- Scene list, scene editor, Marathi voice-over and visual direction fields.
+- Local image/video preview (up to 80 MB per selected file).
+- Add/remove scene, previous/next, scene preview and project JSON export.
+- Optional backend health check and server-side environment configuration foundation.
 
 IMPORTANT LIMITATIONS
-- Storyboard generation remains template-based, not AI-powered.
-- No OpenAI request is made in this build.
-- No ElevenLabs, Whisper, image/video generation or MP4 rendering is connected.
-- OPENAI_API_KEY is only a future server-side configuration placeholder.
-- GitHub Pages hosts the frontend only; it does not run server.js.
+- Storyboard generation is still template-based; no live AI script analysis is connected.
+- No image/video generation provider is connected.
+- ElevenLabs voice, Whisper subtitles and sound-effects studio are not connected.
+- The motion engine currently previews animations in the browser. It does NOT render MP4.
+- Uploaded media uses temporary browser object URLs and is not embedded in project JSON.
+- GSAP is loaded from a CDN, so an internet connection is needed for GSAP animation playback.
+- Build 0.6.1 has passed JavaScript syntax and HTML element-reference checks; full device/browser
+  testing is still required before calling it production-ready.
 
 RUN LOCALLY
-1. Install Node.js 18 or newer on a computer.
+1. Install Node.js 18 or newer.
 2. Extract this ZIP.
-3. Open a terminal in this folder.
-4. Run: npm start
-5. Open: http://127.0.0.1:8787
-6. Press "Check backend connection" in the app.
+3. Open a terminal in this folder and run: npm start
+4. Open http://127.0.0.1:8787
+5. Use the scene editor to set motion, typography, transition and speed; press Apply changes.
+6. Press Preview scene or Play sequence to test the browser preview.
 
 GITHUB PAGES
-Upload index.html, styles.css and app.js to the repository root.
-The frontend features continue to work on GitHub Pages. The backend status will show
-OFFLINE until a separate Node.js backend is deployed and connected.
-
-ANDROID NOTE
-You can edit and upload the frontend files using GitHub in a mobile browser.
-Running the Node.js backend is easiest on a laptop or a Node.js hosting provider.
+Upload index.html, styles.css and app.js to the repository root. The frontend editor and
+browser motion previews work on GitHub Pages. The /api/health check will show OFFLINE unless
+a separate Node.js backend is hosted and configured. GitHub Pages does not run server.js.
 
 SECURITY
-Never paste a real API key into index.html, app.js, styles.css, GitHub Pages,
-screenshots or public commits. Keep secrets in the backend hosting provider's
-environment-variable settings.
+Never paste a real API key into frontend files or a public GitHub repository. Keep API keys
+only in the backend hosting provider's environment-variable settings.
 
 
-BUILD 0.6 — MOTION GRAPHICS ENGINE PREVIEW
-- Adds eight working scene-level motion treatments: cinematic title, editorial wipe,
-  kinetic typography, minimal fade, dynamic scale, digital glitch, focus reveal and
-  staggered rise.
-- Adds slow / normal / fast timing and four graphic accent choices.
-- Motion settings are stored on each scene and included in the project JSON export.
-- Existing Build 0.5 dashboard, scene editing, media preview, sequence controls,
-  backend health check and export flow are retained.
-
-LIMITATIONS
-- Motion is previewed in the browser using GSAP. It is not rendered into an MP4.
-- The CDN-based GSAP library requires an internet connection unless hosted locally.
-- No AI script analysis, automatic AI storyboard, ElevenLabs, Whisper or video generation
-  has been connected. The backend remains a health-check foundation only.
-- Device mockup builder, full keyframe timeline, shape/diagram editor, audio sync and
-  FFmpeg export remain future development tasks.
+Build 0.6.1 motion-style fix:
+- All eight motion treatments now have distinct entrance animations.
+- Motion, typography and speed controls trigger a live preview immediately.
+- Scene motion settings remain stored per scene and are included in JSON export.
+- Browser-native animation fallback is provided if the GSAP CDN is unavailable.

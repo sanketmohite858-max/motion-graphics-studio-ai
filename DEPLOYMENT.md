@@ -1,4 +1,4 @@
-# Build 0.5 deployment notes
+# Build 0.6.1 deployment notes
 
 ## GitHub Pages frontend
 Upload these three files to the repository root:
@@ -21,5 +21,5 @@ settings when a future build implements the provider call.
 
 ## Connecting frontend and backend
 For a split-domain deployment, the frontend health-check URL will need to be configured
-to the backend's HTTPS origin in a later build. Build 0.5 uses same-origin `/api/health`
+to the backend's HTTPS origin in a later build. Build 0.6.1 uses same-origin `/api/health`
 to keep the static preview safe and simple.
