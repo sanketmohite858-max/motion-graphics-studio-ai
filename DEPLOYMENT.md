@@ -1,20 +1,28 @@
-BUILD 0.25 — DEPLOYMENT
-=======================
+# Build 0.26 deployment
 
-1. Back up the currently working project before replacing files.
-2. Extract this ZIP and open the mgs24 folder (folder name is retained from the previous source package; package version and API report Build 0.25).
-3. Upload the folder contents to the repository root, preserving the existing repository structure.
-4. Redeploy the Node.js backend. Ensure FFmpeg is installed and generated/ is writable and persistent.
-5. Keep all API keys in backend environment variables. Do not upload .env.
-6. Refresh the GitHub Pages frontend and verify the backend URL/configuration.
-7. Check /api/health and /api/render/capabilities. They should report build 0.25 and FFmpeg availability.
-8. Upload two test images and one short audio file. Enter two per-scene camera moves, e.g. slow-zoom-in then pan-left, and render a short final MP4.
-9. Confirm playback, audio, 1080x1920 dimensions and 30 FPS before using longer projects.
+## Preserve the working version
+1. Download and keep a backup of the currently working Build 0.25 files.
+2. Extract this ZIP and open the `mgs26` folder.
+3. Upload the contents of `mgs25` to the existing repository root, replacing matching files only after the backup is safe.
 
-ANDROID NOTE
--------------
-On Android, download and extract the ZIP using a file manager, then upload the extracted files through GitHub's repository interface or your preferred Git client. Avoid editing server.js inside the browser editor unless necessary; replacing the full project files is safer after taking a backup.
+## Frontend
+- Publish the repository with GitHub Pages as before.
+- GitHub Pages hosts the static interface only.
+- In the app, set the separately hosted backend URL in Backend Settings.
 
-ROLLBACK
---------
-If deployment fails, restore the backup of the previous working Build 0.24 files and redeploy the backend.
+## Backend
+- Deploy `server.js` on a Node.js 18+ host with persistent writable storage.
+- Install FFmpeg with libx264 support for rendering.
+- Configure `OPENAI_API_KEY` and an account-accessible `OPENAI_MODEL` on the backend.
+- Configure `RUNWAYML_API_SECRET` and `ELEVENLABS_API_KEY` only if using those providers.
+- Set `ALLOWED_ORIGIN` to the published frontend origin if cross-origin access is required.
+- Never commit `.env` or expose API keys in frontend files.
+
+## Verify
+- Open `/api/health` and confirm the service responds.
+- Generate a short AI storyboard to verify the Responses API key and model access.
+- Select different scenes and confirm the image/video prompts and production notes change per scene.
+- Export the AI production pack JSON and inspect its scene entries.
+- Run an actual MP4 render only after FFmpeg and persistent storage are available.
+
+AI calls may incur charges. Review all narration and `[VERIFY]` markers before publishing.
