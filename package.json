@@ -1,8 +1,8 @@
 {
   "name": "motion-graphics-studio-ai",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
-  "description": "Mobile-first motion graphics studio \u2014 Phase 3 AI storyboard and image generation",
+  "description": "Mobile-first motion graphics studio \u2014 Phase 3 AI storyboard, image and video generation",
   "scripts": {
     "start": "node server.js"
   },

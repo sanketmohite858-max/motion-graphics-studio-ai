@@ -1,4 +1,4 @@
-// MOTION GRAPHICS STUDIO AI — Build 0.11
+// MOTION GRAPHICS STUDIO AI — Build 0.12
 // Secure server-side OpenAI Responses API integration. API keys never reach the browser.
 const http = require('node:http');
 const fs = require('node:fs');
@@ -10,14 +10,20 @@ const HOST = process.env.HOST || '0.0.0.0';
 const ROOT = __dirname;
 const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-6.2-astra';
 const OPENAI_IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2.6-flare';
+const RUNWAY_API_BASE = 'https://api.dev.runwayml.com/v1';
+const RUNWAY_VERSION = '2024-11-06';
+const RUNWAY_MODEL = process.env.RUNWAY_VIDEO_MODEL || 'seedance2_5';
+const videoTasks = new Map();
 const GENERATED_DIR = path.join(ROOT, 'generated');
 fs.mkdirSync(GENERATED_DIR, { recursive: true });
+const VIDEO_DIR = path.join(GENERATED_DIR, 'videos');
+fs.mkdirSync(VIDEO_DIR, { recursive: true });
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || '';
 const MAX_BODY = 12000;
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 5;
 const rateBuckets = new Map();
-const MIME = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.txt':'text/plain; charset=utf-8', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp' };
+const MIME = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.txt':'text/plain; charset=utf-8', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp', '.mp4':'video/mp4' };
 
 function send(res, status, payload, extraHeaders={}) {
   res.writeHead(status, { 'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff', ...extraHeaders });
@@ -148,13 +154,67 @@ async function generateImage(req,res,headers) {
   }catch(err){const message=err.name==='AbortError'?'Image generation timed out. Please try again.':err.message||'Image generation failed.';return send(res,502,{error:'image_request_failed',message:message.slice(0,300)},headers)}finally{clearTimeout(timeout)}
 }
 
+
+async function generateVideo(req,res,headers){
+  if(!process.env.RUNWAYML_API_SECRET)return send(res,503,{error:'video_not_configured',message:'Backend is running, but RUNWAYML_API_SECRET is not configured.'},headers);
+  const ip=req.socket.remoteAddress||'unknown';
+  if(!allowedRate(ip))return send(res,429,{error:'rate_limited',message:'Too many AI requests. Please wait one minute and try again.'},headers);
+  let body;try{body=await readJson(req,res)}catch(err){return send(res,err.status||400,{error:'bad_request',message:err.message},headers)}
+  const prompt=typeof body.prompt==='string'?body.prompt.trim():'';
+  const mode=body.mode==='image'?'image':'text';
+  const duration=[5,10].includes(Number(body.duration))?Number(body.duration):5;
+  const ratio=['720:1280','1280:720'].includes(body.ratio)?body.ratio:'720:1280';
+  const model=typeof body.model==='string'&&body.model==='seedance2_5'?body.model:RUNWAY_MODEL;
+  if(!prompt||prompt.length>5000)return send(res,400,{error:'invalid_prompt',message:'Enter a video prompt up to 5,000 characters.'},headers);
+  const payload={model,promptText:prompt,ratio,duration};
+  if(mode==='image'){
+    const imageUrl=typeof body.imageUrl==='string'?body.imageUrl:'';
+    let pathname='';try{pathname=new URL(imageUrl,'http://backend.local').pathname}catch{}
+    if(!pathname.startsWith('/generated/'))return send(res,400,{error:'invalid_reference_image',message:'Image-to-video can use only an image generated and stored by this backend. Generate a scene image first.'},headers);
+    const imagePath=path.resolve(ROOT,'.'+pathname);
+    if(!imagePath.startsWith(GENERATED_DIR+path.sep))return send(res,403,{error:'forbidden_image',message:'Reference image path is not allowed.'},headers);
+    try{const bytes=await fs.promises.readFile(imagePath);if(bytes.length>5*1024*1024)return send(res,413,{error:'reference_too_large',message:'Reference image must be 5 MB or smaller for this video provider.'},headers);const ext=path.extname(imagePath).toLowerCase();const mime=ext==='.png'?'image/png':ext==='.webp'?'image/webp':'image/jpeg';payload.promptImage=`data:${mime};base64,${bytes.toString('base64')}`;}catch(err){return send(res,404,{error:'reference_not_found',message:'The selected generated image could not be found on the backend. Generate it again.'},headers)}
+  }
+  const endpoint=mode==='image'?'/image_to_video':'/text_to_video';
+  try{
+    const apiResponse=await fetch(RUNWAY_API_BASE+endpoint,{method:'POST',headers:{Authorization:`Bearer ${process.env.RUNWAYML_API_SECRET}`,'Content-Type':'application/json','X-Runway-Version':RUNWAY_VERSION},body:JSON.stringify(payload)});
+    const data=await apiResponse.json().catch(()=>({}));
+    if(!apiResponse.ok){const msg=data?.error?.message||data?.message||`Runway API returned HTTP ${apiResponse.status}.`;return send(res,apiResponse.status===429?503:502,{error:'video_provider_error',message:String(msg).slice(0,500)},headers)}
+    const taskId=data.id||data.taskId;if(!taskId)return send(res,502,{error:'empty_video_task',message:'Runway did not return a task ID.'},headers);
+    videoTasks.set(taskId,{status:data.status||'PENDING',createdAt:Date.now(),videoUrl:null,message:null});
+    return send(res,202,{ok:true,provider:'Runway Dev',model,taskId,status:data.status||'PENDING',estimatedCost:data.estimatedCost||null},headers);
+  }catch(err){return send(res,502,{error:'video_request_failed',message:String(err.message||'Runway request failed.').slice(0,300)},headers)}
+}
+async function getVideoStatus(req,res,headers,taskId){
+  if(!process.env.RUNWAYML_API_SECRET)return send(res,503,{error:'video_not_configured',message:'RUNWAYML_API_SECRET is not configured.'},headers);
+  if(!/^[a-zA-Z0-9_-]{8,100}$/.test(taskId))return send(res,400,{error:'invalid_task_id',message:'Invalid video task ID.'},headers);
+  const cached=videoTasks.get(taskId);if(cached?.status==='SUCCEEDED'&&cached.videoUrl)return send(res,200,{ok:true,status:'SUCCEEDED',videoUrl:cached.videoUrl},headers);
+  try{
+    const apiResponse=await fetch(`${RUNWAY_API_BASE}/tasks/${encodeURIComponent(taskId)}`,{headers:{Authorization:`Bearer ${process.env.RUNWAYML_API_SECRET}`,'X-Runway-Version':RUNWAY_VERSION}});
+    const data=await apiResponse.json().catch(()=>({}));if(!apiResponse.ok)return send(res,apiResponse.status===429?503:502,{error:'video_status_error',message:String(data?.error?.message||data?.message||`Runway status returned HTTP ${apiResponse.status}.`).slice(0,400)},headers);
+    const status=String(data.status||'PENDING').toUpperCase();
+    if(status==='SUCCEEDED'){
+      const output=Array.isArray(data.output)?data.output[0]:(data.output?.video||data.output?.url||data.output);
+      if(typeof output!=='string'||!/^https:\/\//i.test(output))return send(res,502,{error:'video_output_missing',message:'Runway task succeeded but did not return a downloadable MP4 URL.'},headers);
+      const fileResponse=await fetch(output);if(!fileResponse.ok)return send(res,502,{error:'video_download_failed',message:`Could not download generated video (HTTP ${fileResponse.status}).`},headers);
+      const bytes=Buffer.from(await fileResponse.arrayBuffer());if(bytes.length>150*1024*1024)return send(res,502,{error:'video_too_large',message:'Generated video exceeded the 150 MB storage limit.'},headers);
+      const filename=`scene-${crypto.randomUUID()}.mp4`;await fs.promises.writeFile(path.join(VIDEO_DIR,filename),bytes,{flag:'wx'});
+      const videoUrl=`/generated/videos/${filename}`;videoTasks.set(taskId,{status,videoUrl,createdAt:cached?.createdAt||Date.now(),message:null});return send(res,200,{ok:true,status,videoUrl,bytes:bytes.length},headers);
+    }
+    if(status==='FAILED'||status==='CANCELED'){const message=data.failure||data.error?.message||`Video task ${status.toLowerCase()}.`;videoTasks.set(taskId,{status,message,createdAt:cached?.createdAt||Date.now()});return send(res,200,{ok:true,status,message:String(message).slice(0,400)},headers)}
+    videoTasks.set(taskId,{status,createdAt:cached?.createdAt||Date.now()});return send(res,200,{ok:true,status},headers);
+  }catch(err){return send(res,502,{error:'video_status_failed',message:String(err.message||'Could not check video status.').slice(0,300)},headers)}
+}
+
 const server = http.createServer(async (req,res) => {
   const url = new URL(req.url,`http://${req.headers.host || 'localhost'}`);
   const origin = req.headers.origin || '';
   const headers = corsHeaders(origin);
   if (origin && ALLOWED_ORIGIN && origin !== ALLOWED_ORIGIN) return send(res,403,{error:'origin_not_allowed',message:'This website origin is not allowed to use the AI backend.'});
   if (req.method === 'OPTIONS' && url.pathname.startsWith('/api/')) { res.writeHead(204,headers); return res.end(); }
-  if (req.method === 'GET' && url.pathname === '/api/health') return send(res,200,{ app:'MOTION GRAPHICS STUDIO AI',build:'0.11',status:'ok',aiProviderConfigured:Boolean(process.env.OPENAI_API_KEY),aiGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),imageGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),imageModel:OPENAI_IMAGE_MODEL,model:OPENAI_MODEL },headers);
+  if (req.method === 'GET' && url.pathname === '/api/health') return send(res,200,{ app:'MOTION GRAPHICS STUDIO AI',build:'0.12',status:'ok',aiProviderConfigured:Boolean(process.env.OPENAI_API_KEY),aiGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),imageGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),videoGenerationEnabled:Boolean(process.env.RUNWAYML_API_SECRET),videoProvider:'Runway Dev',videoModel:RUNWAY_MODEL,imageModel:OPENAI_IMAGE_MODEL,model:OPENAI_MODEL },headers);
+  if (req.method === 'POST' && url.pathname === '/api/video') return generateVideo(req,res,headers);
+  if (req.method === 'GET' && url.pathname.startsWith('/api/video/')) return getVideoStatus(req,res,headers,url.pathname.slice('/api/video/'.length));
   if (req.method === 'POST' && url.pathname === '/api/storyboard') return generateStoryboard(req,res,headers);
   if (req.method === 'POST' && url.pathname === '/api/image') return generateImage(req,res,headers);
   if (url.pathname.startsWith('/api/')) return send(res,404,{error:'not_found',message:'API route not found.'},headers);
@@ -165,4 +225,4 @@ const server = http.createServer(async (req,res) => {
   if (!filePath.startsWith(ROOT + path.sep)) return send(res,403,{error:'forbidden'});
   fs.readFile(filePath,(err,data)=>{ if(err){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'});return res.end('Not found');} res.writeHead(200,{'Content-Type':MIME[path.extname(filePath)]||'application/octet-stream','X-Content-Type-Options':'nosniff'}); if(req.method==='HEAD')return res.end();res.end(data); });
 });
-server.listen(PORT,HOST,()=>console.log(`Motion Graphics Studio AI Build 0.11 running on ${HOST}:${PORT}`));
+server.listen(PORT,HOST,()=>console.log(`Motion Graphics Studio AI Build 0.12 running on ${HOST}:${PORT}`));
