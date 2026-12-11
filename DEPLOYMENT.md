@@ -1,35 +1,20 @@
-# Build 0.24 deployment
+BUILD 0.25 — DEPLOYMENT
+=======================
 
-## Backend requirements
-- Node.js 18+
-- FFmpeg with `libx264`, `xfade`, `zoompan`, `drawtext`, `drawbox` and AAC encoder support
-- Noto Sans Devanagari font for Marathi titles, labels and infographic headings; optionally set `MGS_DEVANAGARI_FONT` to the exact `.ttf` path
-- FFmpeg `subtitles` / `libass` filter when SRT burn-in is used
-- Persistent writable `generated/` directory
-- Hosting must allow uploads up to 150 MB and long-running FFmpeg jobs
+1. Back up the currently working project before replacing files.
+2. Extract this ZIP and open the mgs24 folder (folder name is retained from the previous source package; package version and API report Build 0.25).
+3. Upload the folder contents to the repository root, preserving the existing repository structure.
+4. Redeploy the Node.js backend. Ensure FFmpeg is installed and generated/ is writable and persistent.
+5. Keep all API keys in backend environment variables. Do not upload .env.
+6. Refresh the GitHub Pages frontend and verify the backend URL/configuration.
+7. Check /api/health and /api/render/capabilities. They should report build 0.25 and FFmpeg availability.
+8. Upload two test images and one short audio file. Enter two per-scene camera moves, e.g. slow-zoom-in then pan-left, and render a short final MP4.
+9. Confirm playback, audio, 1080x1920 dimensions and 30 FPS before using longer projects.
 
-## Deploy
-1. Back up the working Build 0.23 project.
-2. Extract the ZIP and copy the contents of `mgs24/` into the existing repository root.
-3. Deploy the Node backend with `npm start`.
-4. Update the GitHub Pages frontend files.
-5. Keep provider API keys only in backend environment variables. Never commit `.env`.
-6. Set `ALLOWED_ORIGIN` to the exact GitHub Pages origin if CORS is restricted.
-7. Check `/api/render/capabilities` and confirm build 0.24 and FFmpeg availability.
+ANDROID NOTE
+-------------
+On Android, download and extract the ZIP using a file manager, then upload the extracted files through GitHub's repository interface or your preferred Git client. Avoid editing server.js inside the browser editor unless necessary; replacing the full project files is safer after taking a backup.
 
-## Final MP4 workflow
-1. Upload image/video clips, audio tracks and optional `.srt` captions in Render Infrastructure.
-2. Put the clip UUID filenames into the mixed sequence list, one per line, and set seconds per clip.
-3. Select camera motion, transition style and transition duration.
-4. Add Voice, BGM and/or SFX UUID filenames and configure offsets and volumes.
-5. Optionally add scene titles, subtitle style, vector graphics, infographic bars and schematic route labels.
-6. Press **Render final MP4 with audio** and keep the page open until the backend completes.
-
-## Build 0.24 features
-- Camera motion: static, slow zoom-in, slow zoom-out, pan-left and pan-right.
-- Transitions: fade, wipe-left/right, slide-left/right, circle-open, diagonal, smooth-left, pixelize and radial.
-- Configurable transition duration: 0.2–1.5 seconds.
-- All camera motion and transitions are FFmpeg-rendered in the exported MP4.
-
-## Limitations
-Camera movement applies to the entire clip sequence in this build, not individually per scene. The full browser GSAP timeline, arbitrary keyframes and every editor-created SVG layer are not yet exported. GitHub Pages alone cannot run Node.js or FFmpeg.
+ROLLBACK
+--------
+If deployment fails, restore the backup of the previous working Build 0.24 files and redeploy the backend.
