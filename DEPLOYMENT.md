@@ -1,25 +1,28 @@
-# Build 0.19 deployment
+# Build 0.20 deployment
 
-## Backend
+## Backend requirements
 - Node.js 18+
-- FFmpeg installed with `libx264`, `xfade`, AAC encoder support
+- FFmpeg with `libx264`, `xfade`, `drawtext` (FreeType) and AAC encoder support
+- Noto Sans Devanagari font installed for Marathi scene titles; optionally set `MGS_DEVANAGARI_FONT` to the exact `.ttf` path
+- FFmpeg `subtitles` / `libass` filter for SRT caption burn-in
 - Persistent writable `generated/` directory
-- Start command: `npm start`
-- Set `ALLOWED_ORIGIN` to the deployed GitHub Pages origin if CORS is restricted.
-- Set AI provider keys only in backend environment variables.
+- Hosting must allow uploads up to 150 MB and long-running FFmpeg jobs
 
-## Frontend
-Upload `index.html`, `app.js`, `styles.css` and supporting project files to the existing GitHub repository root. Keep the existing GitHub Pages deployment.
+## Deploy
+1. Back up the working Build 0.19 project.
+2. Replace the existing project files with the contents of `mgs20/` in the repository root.
+3. Deploy the Node backend with `npm start`.
+4. Keep provider API keys only in backend environment variables. Never commit `.env`.
+5. Upload the frontend files to the existing GitHub repository and keep GitHub Pages enabled.
+6. If CORS is restricted, set `ALLOWED_ORIGIN` to the exact deployed GitHub Pages origin.
 
-## Render flow
-1. Upload image/video/audio assets through Render Infrastructure.
-2. Use returned UUID filenames in the sequence and audio track fields.
-3. Choose seconds per video/image clip.
-4. Configure track offsets, volumes and fades.
-5. Render final MP4. The backend returns a playable/downloadable H.264 + AAC MP4.
+## Final MP4 workflow
+1. Open Render Infrastructure and upload image/video clips, audio tracks and optional `.srt` captions.
+2. Put the clip UUID filenames into Mixed sequence filenames, one per line, and set seconds per clip.
+3. Add Voice, BGM and/or SFX UUID filenames and configure offsets and volumes.
+4. Optionally add one scene title per clip in the same order. Select Fade, Rise, Zoom or Word-by-word and a title position.
+5. Optionally select SRT caption appearance.
+6. Press Render final MP4 with audio and wait for the backend to finish.
 
-Do not commit `.env` or API keys. GitHub Pages alone cannot run Node or FFmpeg.
-
-
-### Subtitle rendering requirements
-Install FFmpeg with `libass` / `subtitles` filter support and install Noto Sans Devanagari fonts on the backend host for Marathi captions. Upload `.srt` files through the existing Render Infrastructure uploader. The renderer accepts only UUID-named SRT assets created by that uploader.
+## Limitations
+The exported MP4 includes the selected clip sequence, audio tracks, optional SRT captions and optional per-clip text titles. It does not yet export the full GSAP browser timeline, SVG motion layers, arbitrary keyframes, or all scene-editor overlays. GitHub Pages alone cannot run Node or FFmpeg.

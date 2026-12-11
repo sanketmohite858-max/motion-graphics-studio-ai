@@ -18,7 +18,7 @@
 /* Build 0.14 scene audio timeline */
 .audio-timeline{display:grid;gap:10px;margin:14px 0;padding:12px;background:#111823;border:1px solid var(--line);border-radius:10px}.audio-track{display:grid;grid-template-columns:48px 1fr;gap:5px 9px;align-items:center}.audio-track>span{font:9px "DM Mono";color:var(--gold)}.audio-track small{grid-column:2;color:var(--muted);font-size:10px}.track-rail{height:9px;background:#303949;border-radius:10px;position:relative;overflow:hidden}.track-rail i{position:absolute;top:0;bottom:0;left:0;width:100%;border-radius:10px;background:linear-gradient(90deg,#8c6840,#e4bd7b)}.track-rail i.inactive{opacity:.18;background:#7d8797}.audio-track:nth-child(2) .track-rail i{background:linear-gradient(90deg,#4b8d83,#9ed8c2)}.audio-track:nth-child(3) .track-rail i{background:linear-gradient(90deg,#5476a6,#91b5e8)}.audio-track:nth-child(4) .track-rail i{background:linear-gradient(90deg,#9272b5,#c7a8e7)}#audioStudio input[type=number]{font-variant-numeric:tabular-nums}
 
-/* Build 0.19 final audio/video controls */
+/* Build 0.20 final render and title overlay controls */
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.subheading h3{font-size:14px;margin:20px 0 6px;color:var(--gold)}.checkline{display:flex;align-items:center;gap:9px}.checkline input{width:auto;margin:0;accent-color:var(--gold)}@media(max-width:390px){.grid2{grid-template-columns:1fr}}
 
 .hint{font-size:.82rem;line-height:1.5;color:var(--muted,#aab2c0);margin:.35rem 0 .8rem}
