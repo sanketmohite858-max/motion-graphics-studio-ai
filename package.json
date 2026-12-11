@@ -1,8 +1,8 @@
 {
   "name": "motion-graphics-studio-ai",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
-  "description": "Mobile-first documentary motion graphics studio \u2014 Build 0.8 SVG motion graphics and cinematic transitions",
+  "description": "Mobile-first documentary motion graphics studio \u2014 Build 0.9 scene compositing and transition controls",
   "scripts": {
     "start": "node server.js"
   }

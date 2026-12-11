@@ -1,21 +1,23 @@
-MOTION GRAPHICS STUDIO AI — BUILD 0.7
+MOTION GRAPHICS STUDIO AI — BUILD 0.9
 =====================================
 
-Build 0.8 continues from the supplied Build 0.6.1 source. Existing dashboard, storyboard draft, scene editor, media preview, motion styles, sequence preview, backend health check and JSON export are retained.
+Build 0.9 continues from the uploaded Build 0.8 source. Existing dashboard, storyboard draft, scene editor, media preview, motion styles, keyframes, SVG graphics, sequence preview, backend health check and JSON export are retained.
 
-NEW IN BUILD 0.7 — PHASE 2
-- Per-scene keyframe editor for headline, supporting line, kicker, scene index and glow orb layers.
-- Editable keyframe time, X/Y position, scale, rotation, opacity and easing.
-- Add/remove/clear keyframes and preview the selected scene's keyframe animation.
-- Timeline scrubber to seek through the keyframe animation.
-- Keyframes are included in the project JSON export.
+NEW IN BUILD 0.9 — PHASE 2 COMPLETION WORK
+- Scene layer visibility controls for headline, supporting line, kicker, scene index, glow orb and SVG artwork.
+- Per-scene opacity control for the selected layer.
+- Layer visibility and opacity settings are included in Project JSON.
+- Transition preview button for the selected scene.
+- Adjustable transition duration and easing, saved per scene.
+- Sequence playback uses each scene's transition duration and easing.
 
 IMPORTANT LIMITATIONS
-- This is a browser preview editor. Keyframes are not rendered into an MP4 in this build.
-- Keyframes and scene text are saved in the downloaded JSON project; uploaded media files remain local and are not embedded.
-- GSAP is loaded from a CDN for keyframe playback, so an internet connection is required for that feature.
-- AI script analysis, image/video generation, ElevenLabs, Whisper and FFmpeg rendering are not implemented yet.
+- This is still a browser-preview editor; no MP4 rendering is included.
+- Uploaded media files remain local and are not embedded in Project JSON.
+- GSAP is loaded from a CDN; advanced motion features need an internet connection.
+- AI script analysis, image/video generation, ElevenLabs and Whisper are not implemented.
 - GitHub Pages serves the frontend only; the Node.js backend must be hosted separately.
+- Browser/device testing must be completed after deployment.
 
 RUN LOCALLY
 1. Install Node.js 18 or newer.
@@ -23,11 +25,4 @@ RUN LOCALLY
 3. Open the local URL printed by the server (default http://127.0.0.1:8787).
 
 DEPLOYMENT
-See DEPLOYMENT.md. Do not put API keys in frontend files or commit .env.
-
-BUILD 0.8 ADDITIONS
-- SVG infographic presets: orbit, process flow, growth bars, root network and target rings.
-- SVG animation modes: path draw, sequential build, pulse, rotate and shape/ring reveal.
-- Scene-specific SVG preset, animation mode and accent colour are included in Project JSON.
-- Additional cinematic transitions: circle reveal, diagonal wipe, blur dissolve and 3D flip.
-- SVG and transition features are browser preview features; MP4 export is not included.
+See DEPLOYMENT.md. Back up the current repository before replacing files. Do not put API keys in frontend files or commit .env.

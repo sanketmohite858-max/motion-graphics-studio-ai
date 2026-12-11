@@ -19,11 +19,13 @@
 <label>Visual direction / footage</label><textarea id="visual" rows="2"></textarea>
 <div class="grid"><div><label>Duration (seconds)</label><input id="seconds" type="number" min="3" max="60"></div><div><label>Motion treatment · live preview</label><select id="motion"><option value="rise">Cinematic rise</option><option value="wipe">Editorial wipe</option><option value="zoom">Slow zoom</option><option value="reveal">Kinetic reveal</option><option value="glitch">Digital glitch</option><option value="fade">Minimal fade</option><option value="stagger">Staggered rise</option><option value="focus">Focus reveal</option></select></div></div>
 <div class="grid"><div><label>Typography animation</label><select id="typeMotion"><option value="words">Word reveal</option><option value="fade">Soft fade</option><option value="slide">Slide up</option><option value="scale">Scale in</option><option value="letters">Letter spacing</option></select></div><div><label>Scene transition</label><select id="transition"><option value="crossfade">Crossfade</option><option value="wipe">Wipe reveal</option><option value="zoom">Zoom transition</option><option value="cut">Clean cut</option><option value="circle">Circle reveal</option><option value="diagonal">Diagonal wipe</option><option value="blur">Blur dissolve</option><option value="flip">3D flip</option></select></div></div>
+<div class="grid"><div><label>Transition duration (seconds)</label><input id="transitionDuration" type="number" min="0.2" max="3" step="0.1" value="0.8"></div><div><label>Transition easing</label><select id="transitionEase"><option value="power3.inOut">Cinematic smooth</option><option value="power2.out">Soft out</option><option value="power4.out">Fast premium</option><option value="back.out(1.4)">Overshoot</option><option value="none">Linear</option></select></div></div>
+<div class="buttons"><button class="secondary" id="previewTransition" type="button">Preview transition</button><button class="secondary" id="resetTransition" type="button">Reset preview</button></div>
 <label>Scene image / video</label><input id="media" type="file" accept="image/*,video/mp4,video/webm,video/quicktime">
 <div class="buttons" style="margin-top:10px"><button class="primary" id="apply">Apply changes</button><button class="secondary" id="remove">Remove media</button></div><div class="feedback" id="mediaInfo">Media preview stays in this browser tab. It is not uploaded or saved in JSON.</div></section>
 
 <section class="panel" id="keyframePanel">
-<div class="heading"><div><div class="eyebrow">PHASE 2 · ADVANCED TIMELINE</div><h2>Keyframe editor</h2></div><span class="status">BUILD 0.8</span></div>
+<div class="heading"><div><div class="eyebrow">PHASE 2 · ADVANCED TIMELINE</div><h2>Keyframe editor</h2></div><span class="status">BUILD 0.9</span></div>
 <p>Choose a layer, set its transform and time, then add a keyframe. Keyframes are saved with this scene in Project JSON.</p>
 <label>Target layer</label><select id="kfTarget"><option value="title">Main headline</option><option value="sub">Supporting line</option><option value="kicker">Kicker / label</option><option value="index">Scene number</option><option value="motionOrb">Glow orb</option></select>
 <div class="grid"><div><label>Time (seconds)</label><input id="kfTime" type="number" min="0" max="60" step="0.1" value="0"></div><div><label>Easing</label><select id="kfEase"><option value="power2.out">Smooth out</option><option value="power1.inOut">Smooth in/out</option><option value="power4.out">Cinematic</option><option value="back.out(1.7)">Back</option><option value="elastic.out(1,0.5)">Elastic</option><option value="bounce.out">Bounce</option><option value="none">Linear</option></select></div></div>
@@ -37,13 +39,31 @@
 </section>
 <section class="panel"><div class="heading"><div><div class="eyebrow">PHASE 2 · MOTION ENGINE</div><h2>Motion controls</h2></div><span class="status">BUILD 0.8</span></div><label>Animation speed</label><select id="speed"><option value="0.7">Fast</option><option value="1" selected>Normal</option><option value="1.5">Slow</option></select><p>Choose a motion treatment to preview it immediately. Each scene keeps its own motion and typography settings. MP4 rendering is not included yet.</p></section>
 <section class="panel" id="svgStudio">
-<div class="heading"><div><div class="eyebrow">PHASE 2 · SVG MOTION GRAPHICS</div><h2>Vector animation studio</h2></div><span class="status">BUILD 0.8</span></div>
+<div class="heading"><div><div class="eyebrow">PHASE 2 · SVG MOTION GRAPHICS</div><h2>Vector animation studio</h2></div><span class="status">BUILD 0.9</span></div>
 <p>Create animated scientific diagrams, process paths and infographic shapes directly in the scene preview.</p>
 <label>Graphic composition</label><select id="svgPreset"><option value="orbit">Orbit / cycle diagram</option><option value="flow">Process flow</option><option value="growth">Growth bars</option><option value="roots">Root network</option><option value="target">Target / focus rings</option></select>
 <div class="grid"><div><label>Animation style</label><select id="svgMotion"><option value="draw">Path draw</option><option value="build">Sequential build</option><option value="pulse">Pulse</option><option value="rotate">Rotate</option><option value="morph">Shape morph</option></select></div><div><label>Accent colour</label><select id="svgColor"><option value="#e4bd7b">Antique gold</option><option value="#70c7d4">Cyan</option><option value="#9ed8c2">Mint</option><option value="#f08b62">Terracotta</option></select></div></div>
 <div class="buttons"><button class="primary" id="playSvg">▶ Animate graphic</button><button class="secondary" id="clearSvg">Clear graphic</button></div>
 <div class="feedback" id="svgInfo">SVG graphics are preview elements. They are saved as scene settings in Project JSON; media files remain local.</div>
 </section>
+<section class="panel" id="layerPanel">
+<div class="heading"><div><div class="eyebrow">PHASE 2 · COMPOSITING</div><h2>Scene layer controls</h2></div><span class="status">BUILD 0.9</span></div>
+<p>Show or hide visual layers and adjust their opacity for the selected scene. These settings are saved in the project JSON.</p>
+<div class="layer-grid">
+<label class="layer-option"><input type="checkbox" id="layerTitle" checked> Main headline</label>
+<label class="layer-option"><input type="checkbox" id="layerSub" checked> Supporting line</label>
+<label class="layer-option"><input type="checkbox" id="layerKicker" checked> Kicker label</label>
+<label class="layer-option"><input type="checkbox" id="layerIndex" checked> Scene index</label>
+<label class="layer-option"><input type="checkbox" id="layerOrb" checked> Glow orb</label>
+<label class="layer-option"><input type="checkbox" id="layerSvg" checked> SVG graphics</label>
+</div>
+<label>Selected layer opacity · <span id="layerOpacityValue">100%</span></label>
+<select id="opacityTarget"><option value="title">Main headline</option><option value="sub">Supporting line</option><option value="kicker">Kicker label</option><option value="index">Scene index</option><option value="motionOrb">Glow orb</option><option value="svgArt">SVG graphic</option></select>
+<input id="layerOpacity" type="range" min="0" max="100" value="100">
+<button class="secondary full" id="resetLayers" type="button">Reset layer visibility and opacity</button>
+<div class="feedback" id="layerInfo">Layer controls apply to the current scene preview.</div>
+</section>
+
 <section class="panel" id="backendPanel">
   <div class="heading"><div><div class="eyebrow">PHASE 3 · BACKEND FOUNDATION</div><h2>AI service connection</h2></div><span class="status" id="backendStatus">NOT CHECKED</span></div>
   <p id="backendMessage">The secure backend is optional. GitHub Pages can still run the existing local editor. AI analysis will remain unavailable until a backend and server-side API key are configured.</p>

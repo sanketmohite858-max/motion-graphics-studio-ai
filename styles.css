@@ -8,3 +8,6 @@
 
 /* Build 0.8 SVG motion graphics */
 #svgArt{transform-box:fill-box;transform-origin:center;filter:drop-shadow(0 0 8px #e4bd7b44)}#svgArt .svg-ring{fill:none;stroke:currentColor;opacity:.8}#svgArt .svg-path{fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}#svgArt .svg-box{fill:#101620cc;stroke:currentColor;stroke-width:3}#svgArt .svg-bar{fill:currentColor;opacity:.55;stroke:none}#svgArt .svg-node{stroke:currentColor}#motionSvg{color:#e4bd7b}#svgArt *{vector-effect:non-scaling-stroke}
+
+/* Build 0.9 scene compositing and transition controls */
+.layer-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.layer-option{display:flex;align-items:center;gap:9px;margin:0;padding:10px;background:#111823;border:1px solid var(--line);border-radius:9px;font-size:11px;color:var(--text)}.layer-option input{width:auto;margin:0;accent-color:var(--gold)}#layerOpacity{margin-top:10px}.transition-preview-active{outline:1px solid #e4bd7b55}@media(max-width:390px){.layer-grid{grid-template-columns:1fr}}

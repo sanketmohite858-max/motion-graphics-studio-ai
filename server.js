@@ -1,4 +1,4 @@
-// MOTION GRAPHICS STUDIO AI — Build 0.8 SVG motion graphics and cinematic transitions
+// MOTION GRAPHICS STUDIO AI — Build 0.9 scene compositing and transition controls
 // Uses Node.js built-in modules only. No API keys are exposed to the browser.
 const http = require("node:http");
 const fs = require("node:fs");
@@ -30,18 +30,18 @@ const server = http.createServer((req, res) => {
   if (req.method === "GET" && url.pathname === "/api/health") {
     return send(res, 200, {
       app: "MOTION GRAPHICS STUDIO AI",
-      build: "0.8",
+      build: "0.9",
       status: "ok",
       aiProviderConfigured: Boolean(process.env.OPENAI_API_KEY),
       aiGenerationEnabled: false,
-      note: "Build 0.8 backend foundation only; live AI generation is not enabled yet."
+      note: "Build 0.9 backend foundation only; live AI generation is not enabled yet."
     });
   }
 
   if (url.pathname.startsWith("/api/")) {
     return send(res, 501, {
       error: "not_implemented",
-      message: "This API route is reserved for a future Phase 3 build. No live AI generation is available in Build 0.8"
+      message: "This API route is reserved for a future Phase 3 build. No live AI generation is available in Build 0.9"
     });
   }
 
@@ -67,5 +67,5 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`Motion Graphics Studio AI Build 0.6 running at http://${HOST}:${PORT}`);
+  console.log(`Motion Graphics Studio AI Build 0.9 running at http://${HOST}:${PORT}`);
 });
