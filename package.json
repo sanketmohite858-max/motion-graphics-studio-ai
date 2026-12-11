@@ -1,8 +1,8 @@
 {
   "name": "motion-graphics-studio-ai",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "private": true,
-  "description": "Mobile-first motion graphics studio \u2014 Phase 4 audio studio: ElevenLabs voice and Whisper subtitles",
+  "description": "Mobile-first motion graphics studio \u2014 scene-aware audio timeline and sync preview",
   "scripts": {
     "start": "node server.js"
   },

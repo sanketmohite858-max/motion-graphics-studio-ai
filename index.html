@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10131b"><title>Motion Graphics Studio AI · Build 0.13</title>
-<link rel="stylesheet" href="./styles.css"></head><body><div class="top">MOTION GRAPHICS STUDIO AI · BUILD 0.13</div><main class="shell">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10131b"><title>Motion Graphics Studio AI · Build 0.14</title>
+<link rel="stylesheet" href="./styles.css"></head><body><div class="top">MOTION GRAPHICS STUDIO AI · BUILD 0.14</div><main class="shell">
 <section class="hero"><div class="eyebrow">CREATIVE PRODUCTION WORKSPACE</div><h1>Turn ideas into<br><em>moving stories.</em></h1><p>Build a scene-by-scene storyboard, edit Marathi narration, add your own footage and preview motion.</p></section>
 <section class="panel"><div class="heading"><div><div class="eyebrow">PROJECT BRIEF</div><h2>New production</h2></div><span class="status">LOCAL DRAFT</span></div>
 <label>Project title</label><input id="projectTitle" value="Sangli Turmeric Documentary">
@@ -67,7 +67,7 @@
 
 
 <section class="panel" id="imageStudio">
-  <div class="heading"><div><div class="eyebrow">PHASE 3 · AI PRODUCTION</div><h2>AI image production</h2></div><span class="status">BUILD 0.13</span></div>
+  <div class="heading"><div><div class="eyebrow">PHASE 3 · AI PRODUCTION</div><h2>AI image production</h2></div><span class="status">BUILD 0.14</span></div>
   <p>Generate a real AI image for the selected scene. The image is created on the secure backend and attached to this scene preview.</p>
   <label>Visual prompt · edit before generating</label><textarea id="imagePrompt" rows="4" placeholder="Describe the exact scene image you want..."></textarea>
   <div class="grid"><div><label>Visual direction</label><select id="imageStyle"><option value="cinematic documentary photography">Cinematic documentary</option><option value="photorealistic agricultural photography">Photorealistic agriculture</option><option value="scientific 3D educational visualization">Scientific 3D visualization</option><option value="premium editorial infographic illustration">Editorial infographic</option><option value="cinematic macro photography">Macro photography</option></select></div><div><label>Aspect ratio</label><select id="imageSize"><option value="1024x1536" selected>Portrait · 2:3</option><option value="1024x1024">Square · 1:1</option><option value="1536x1024">Landscape · 3:2</option></select></div></div>
@@ -79,7 +79,7 @@
 
 
 <section class="panel" id="videoStudio">
-  <div class="heading"><div><div class="eyebrow">PHASE 3 · AI PRODUCTION</div><h2>AI video production</h2></div><span class="status">BUILD 0.13</span></div>
+  <div class="heading"><div><div class="eyebrow">PHASE 3 · AI PRODUCTION</div><h2>AI video production</h2></div><span class="status">BUILD 0.14</span></div>
   <p>Generate a short cinematic clip for the selected scene using Runway Dev. Generation runs as a background task; the app checks progress and saves the finished MP4 to your backend.</p>
   <label>Video prompt · scene action and camera movement</label><textarea id="videoPrompt" rows="4" placeholder="Describe subject movement, environment, camera movement, lighting and mood..."></textarea>
   <div class="grid"><div><label>Generation mode</label><select id="videoMode"><option value="image" selected>Image → Video (use this scene's AI image)</option><option value="text">Text → Video</option></select></div><div><label>Duration</label><select id="videoDuration"><option value="5" selected>5 seconds</option><option value="10">10 seconds</option></select></div></div>
@@ -91,7 +91,7 @@
 
 
 <section class="panel" id="audioStudio">
-  <div class="heading"><div><div class="eyebrow">PHASE 4 · AUDIO STUDIO</div><h2>Voice-over & subtitle studio</h2></div><span class="status">BUILD 0.13</span></div>
+  <div class="heading"><div><div class="eyebrow">PHASE 4 · AUDIO STUDIO</div><h2>Voice-over & subtitle studio</h2></div><span class="status">BUILD 0.14</span></div>
   <p>Generate Marathi narration for the selected scene with ElevenLabs. Upload recorded speech to create a Whisper transcript with segment timestamps. API keys stay on the backend.</p>
   <label>Scene narration · editable</label><textarea id="audioNarration" rows="5" placeholder="Selected scene's Marathi voice-over will appear here..."></textarea>
   <label>ElevenLabs Voice ID</label><input id="elevenVoiceId" type="text" autocomplete="off" placeholder="Paste your chosen Marathi voice ID">
@@ -117,6 +117,27 @@
   <audio id="sfxPlayer" controls preload="none" style="width:100%;display:none"></audio>
   <label>Sound effect volume · <span id="sfxVolumeValue">80%</span></label><input id="sfxVolume" type="range" min="0" max="100" value="80">
   <div class="feedback" id="soundInfo">BGM and SFX are local browser previews. They are not yet mixed into a rendered video.</div>
+  <div class="divider-line"></div>
+  <h3>Scene audio timeline & sync</h3>
+  <p>Set when each audio track starts inside this scene. These timing and level settings are saved per scene and included in Project JSON.</p>
+  <div class="audio-timeline" id="audioTimeline">
+    <div class="audio-track"><span>VOICE</span><div class="track-rail"><i id="voiceTrackBar"></i></div><small id="voiceTrackLabel">No generated voice</small></div>
+    <div class="audio-track"><span>BGM</span><div class="track-rail"><i id="bgmTrackBar"></i></div><small id="bgmTrackLabel">No music loaded</small></div>
+    <div class="audio-track"><span>SFX</span><div class="track-rail"><i id="sfxTrackBar"></i></div><small id="sfxTrackLabel">No effect loaded</small></div>
+    <div class="audio-track"><span>SUBS</span><div class="track-rail"><i id="subtitleTrackBar"></i></div><small id="subtitleTrackLabel">No subtitle segments</small></div>
+  </div>
+  <div class="grid">
+    <div><label>Voice start offset · seconds</label><input id="voiceOffset" type="number" min="0" max="600" step="0.1" value="0"></div>
+    <div><label>Voice volume · <span id="voiceLevelValue">100%</span></label><input id="voiceLevel" type="range" min="0" max="100" value="100"></div>
+    <div><label>BGM start offset · seconds</label><input id="bgmOffset" type="number" min="0" max="600" step="0.1" value="0"></div>
+    <div><label>BGM volume · <span id="bgmLevelValue">25%</span></label><input id="bgmLevel" type="range" min="0" max="100" value="25"></div>
+    <div><label>SFX start offset · seconds</label><input id="sfxOffset" type="number" min="0" max="600" step="0.1" value="0"></div>
+    <div><label>SFX volume · <span id="sfxLevelValue">80%</span></label><input id="sfxLevel" type="range" min="0" max="100" value="80"></div>
+    <div><label>Subtitle offset · seconds</label><input id="subtitleOffset" type="number" min="-10" max="60" step="0.1" value="0"></div>
+    <div><label>Scene fade-in · seconds</label><input id="audioFadeIn" type="number" min="0" max="10" step="0.1" value="0"></div>
+  </div>
+  <div class="buttons" style="margin-top:12px"><button class="primary" id="previewSceneAudio" type="button">▶ Preview synced scene audio</button><button class="secondary" id="stopSceneAudio" type="button">■ Stop audio</button><button class="secondary" id="resetAudioSync" type="button">↺ Reset scene sync</button></div>
+  <div class="feedback" id="audioSyncInfo">Audio timing is preview-only in Build 0.14. Final multi-track mixing and fades in the exported MP4 will be handled by FFmpeg in Phase 5.</div>
 </section>
 
 <section class="panel" id="backendPanel">
