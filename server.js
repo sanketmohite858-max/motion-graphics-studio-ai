@@ -343,7 +343,7 @@ async function renderBasicStill(req,res,headers) {
   try {
     await execFileAsync('ffmpeg',args,{timeout:180000,maxBuffer:4*1024*1024});
     const st=await fs.promises.stat(outputPath);
-    return send(res,201,{ok:true,build:'0.22',filename:outputName,url:'/generated/videos/'+outputName,size:st.size,duration:totalDuration,width:1080,height:1920,fps:30,videoCodec:'H.264',audioIncluded:false,message:'Basic still-image MP4 rendered successfully. Audio, transitions and animated overlays are not included in this build.'},headers);
+    return send(res,201,{ok:true,build:'0.23',filename:outputName,url:'/generated/videos/'+outputName,size:st.size,duration:totalDuration,width:1080,height:1920,fps:30,videoCodec:'H.264',audioIncluded:false,message:'Basic still-image MP4 rendered successfully. Audio, transitions and animated overlays are not included in this build.'},headers);
   } catch(err) {
     await fs.promises.rm(outputPath,{force:true}).catch(()=>{});
     return send(res,500,{error:'render_failed',message:String(err.stderr||err.message||'FFmpeg render failed.').slice(-1200)},headers);
@@ -387,7 +387,7 @@ async function renderMixedSequence(req,res,headers) {
   try {
     await execFileAsync('ffmpeg',args,{timeout:240000,maxBuffer:5*1024*1024});
     const st=await fs.promises.stat(outputPath);
-    return send(res,201,{ok:true,build:'0.22',filename:outputName,url:'/generated/videos/'+outputName,size:st.size,duration:outputDuration,width:1080,height:1920,fps:30,videoCodec:'H.264',audioIncluded:false,transition:'0.5s fade between clips',clipCount:inputs.length,message:'Mixed image/video sequence rendered. Source clip audio is not included.'},headers);
+    return send(res,201,{ok:true,build:'0.23',filename:outputName,url:'/generated/videos/'+outputName,size:st.size,duration:outputDuration,width:1080,height:1920,fps:30,videoCodec:'H.264',audioIncluded:false,transition:'0.5s fade between clips',clipCount:inputs.length,message:'Mixed image/video sequence rendered. Source clip audio is not included.'},headers);
   } catch(err) {
     await fs.promises.rm(outputPath,{force:true}).catch(()=>{});
     return send(res,500,{error:'sequence_render_failed',message:String(err.stderr||err.message||'FFmpeg sequence render failed.').slice(-1500)},headers);
@@ -439,6 +439,17 @@ async function renderFinalMix(req,res,headers) {
   const infographicValues=infographic&&Array.isArray(infographic.values)?infographic.values.slice(0,4).map(v=>Math.max(0,Math.min(100,Number(v)||0))):[];
   const infographicTitle=infographic?String(infographic.title||'').replace(/[\r\n]+/g,' ').trim().slice(0,70):'';
   const activeInfographic=Boolean(infographicTitle&&infographicValues.length===4);
+  // Build 0.23 — schematic location/route overlay. This is a labeled route graphic,
+  // not an official district-boundary map.
+  const mapOverlay=body.mapOverlay&&typeof body.mapOverlay==='object'?body.mapOverlay:null;
+  const mapTitle=mapOverlay?String(mapOverlay.title||'').replace(/[\\r\\n]+/g,' ').trim().slice(0,70):'';
+  const mapPoints=mapOverlay&&Array.isArray(mapOverlay.points)?mapOverlay.points.slice(0,4).map((p,i)=>({
+    label:String(p?.label||'').replace(/[\\r\\n]+/g,' ').trim().slice(0,32),
+    x:Math.max(0.08,Math.min(0.92,Number(p?.x)||[0.28,0.48,0.68,0.78][i])),
+    y:Math.max(0.12,Math.min(0.88,Number(p?.y)||[0.38,0.52,0.66,0.76][i]))
+  })).filter(p=>p.label):[];
+  const activeMap=Boolean(mapTitle&&mapPoints.length>=2);
+
   if(body.subtitles && body.subtitles.filename) {
     const filename=String(body.subtitles.filename);
     if(!/^[0-9a-f-]{36}\.srt$/i.test(filename)) return send(res,400,{error:'invalid_subtitle_name',message:'Invalid SRT subtitle filename.'},headers);
@@ -570,12 +581,45 @@ async function renderFinalMix(req,res,headers) {
       videoLabel=valueLabel;
     }
   }
+
+  // Animated route card: points and connecting route are schematic, not surveyed geography.
+  if(activeMap){
+    const candidates=[process.env.MGS_DEVANAGARI_FONT,'/usr/share/fonts/truetype/noto/NotoSansDevanagari-Bold.ttf','/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf'].filter(Boolean);
+    let fontFile=null;
+    for(const candidate of candidates){try{if((await fs.promises.stat(candidate)).isFile()){fontFile=candidate;break;}}catch{}}
+    if(!fontFile) return send(res,503,{error:'devanagari_font_missing',message:'Map labels need Noto Sans Devanagari. Install it or set MGS_DEVANAGARI_FONT.'},headers);
+    if(!titleTempDir){titleTempDir=path.join(GENERATED_DIR,'tmp',`titles-${id}`);await fs.promises.mkdir(titleTempDir,{recursive:true});}
+    const esc=v=>v.replace(/\\/g,'\\\\').replace(/:/g,'\\:').replace(/'/g,"\\'").replace(/,/g,'\\,');
+    const titleFile=path.join(titleTempDir,'map-title.txt');
+    await fs.promises.writeFile(titleFile,mapTitle,'utf8');titleTextFiles.push(titleFile);
+    let mi=0;
+    const addMap=(expr,when='gte(t\\,0.25)')=>{const label=`vmap${++mi}`;filters+=`;[${videoLabel}]${expr}:enable='${when}'[${label}]`;videoLabel=label;};
+    addMap("drawbox=x=64:y=ih-650:w=952:h=570:color=0x101820@0.88:t=fill");
+    addMap("drawbox=x=64:y=ih-650:w=952:h=5:color=0xD7B56D@0.98:t=fill");
+    addMap(`drawtext=fontfile='${esc(fontFile)}':textfile='${esc(titleFile)}':text_shaping=1:fontcolor=white:fontsize=38:x=100:y=1310`);
+    // Route connectors use thin horizontal/vertical segments between schematic points.
+    for(let i=0;i<mapPoints.length-1;i++){
+      const a=mapPoints[i],b=mapPoints[i+1];
+      const panelY=1920-650;
+      const py1=Math.round(panelY+90+a.y*390), py2=Math.round(panelY+90+b.y*390);
+      const px1=Math.round(120+a.x*800), px2=Math.round(120+b.x*800);
+      const left=Math.min(px1,px2), top=Math.min(py1,py2);
+      addMap(`drawbox=x=${left}:y=${top}:w=${Math.max(4,Math.abs(px2-px1))}:h=${Math.max(4,Math.abs(py2-py1))}:color=0xD7B56D@0.72:t=3`, `gte(t\\,${(0.45+i*0.35).toFixed(2)})`);
+    }
+    for(let i=0;i<mapPoints.length;i++){
+      const p=mapPoints[i],px=Math.round(120+p.x*800),py=Math.round(1920-650+90+p.y*390);
+      const labelFile=path.join(titleTempDir,`map-point-${i}.txt`);
+      await fs.promises.writeFile(labelFile,p.label,'utf8');titleTextFiles.push(labelFile);
+      addMap(`drawbox=x=${px-12}:y=${py-12}:w=24:h=24:color=0xF0C66A@0.98:t=fill`, `gte(t\\,${(0.7+i*0.35).toFixed(2)})`);
+      addMap(`drawtext=fontfile='${esc(fontFile)}':textfile='${esc(labelFile)}':text_shaping=1:fontcolor=white:fontsize=27:borderw=2:bordercolor=black:x=${Math.min(850,px+24)}:y=${py-18}`, `gte(t\\,${(0.8+i*0.35).toFixed(2)})`);
+    }
+  }
   args.push('-filter_complex',filters,'-map',`[${videoLabel}]`,'-map','[aout]' ,'-c:v','libx264','-preset','veryfast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-ar','44100','-t',String(outputDuration),'-movflags','+faststart','-y',outputPath);
   try {
     await execFileAsync('ffmpeg',args,{timeout:300000,maxBuffer:6*1024*1024});
     const st=await fs.promises.stat(outputPath);
     if(titleTempDir) await fs.promises.rm(titleTempDir,{recursive:true,force:true}).catch(()=>{});
-    return send(res,201,{ok:true,build:'0.22',filename:outputName,url:'/generated/videos/'+outputName,size:st.size,duration:outputDuration,width:1080,height:1920,fps:30,videoCodec:'H.264',audioCodec:'AAC',audioIncluded:true,tracks:trackSpecs.map(t=>t.key),clipCount:inputs.length,transition:'0.5s fade between clips',subtitlesBurned:Boolean(subtitleFile),subtitleStyle:subtitleFile?subtitleStyle:null,titleOverlays:Boolean(activeTitles),titleAnimation:activeTitles?titleAnimation:null,motionGraphics,infographicRendered:activeInfographic,message:'Final MP4 rendered with audio, optional SRT subtitles, animated scene titles, vector overlays and infographic chart.'},headers);
+    return send(res,201,{ok:true,build:'0.23',filename:outputName,url:'/generated/videos/'+outputName,size:st.size,duration:outputDuration,width:1080,height:1920,fps:30,videoCodec:'H.264',audioCodec:'AAC',audioIncluded:true,tracks:trackSpecs.map(t=>t.key),clipCount:inputs.length,transition:'0.5s fade between clips',subtitlesBurned:Boolean(subtitleFile),subtitleStyle:subtitleFile?subtitleStyle:null,titleOverlays:Boolean(activeTitles),titleAnimation:activeTitles?titleAnimation:null,motionGraphics,infographicRendered:activeInfographic,mapOverlayRendered:activeMap,message:'Final MP4 rendered with audio, optional SRT subtitles, animated scene titles, vector overlays and infographic chart.'},headers);
   } catch(err) { await fs.promises.rm(outputPath,{force:true}).catch(()=>{}); if(titleTempDir) await fs.promises.rm(titleTempDir,{recursive:true,force:true}).catch(()=>{}); return send(res,500,{error:'final_render_failed',message:String(err.stderr||err.message||'FFmpeg final render failed.').slice(-1800)},headers); }
 }
 
@@ -585,8 +629,8 @@ const server = http.createServer(async (req,res) => {
   const headers = corsHeaders(origin);
   if (origin && ALLOWED_ORIGIN && origin !== ALLOWED_ORIGIN) return send(res,403,{error:'origin_not_allowed',message:'This website origin is not allowed to use the AI backend.'});
   if (req.method === 'OPTIONS' && url.pathname.startsWith('/api/')) { res.writeHead(204,headers); return res.end(); }
-  if (req.method === 'GET' && url.pathname === '/api/health') { const ffmpeg=await ffmpegStatus(); return send(res,200,{ app:'MOTION GRAPHICS STUDIO AI',build:'0.22',status:'ok',ffmpegAvailable:ffmpeg.available,aiProviderConfigured:Boolean(process.env.OPENAI_API_KEY),aiGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),imageGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),videoGenerationEnabled:Boolean(process.env.RUNWAYML_API_SECRET),videoProvider:'Runway Dev',videoModel:RUNWAY_MODEL,imageModel:OPENAI_IMAGE_MODEL,model:OPENAI_MODEL,elevenLabsConfigured:Boolean(process.env.ELEVENLABS_API_KEY),transcriptionConfigured:Boolean(process.env.OPENAI_API_KEY),audioStudioEnabled:Boolean(process.env.ELEVENLABS_API_KEY&&process.env.OPENAI_API_KEY),renderInfrastructure:true },headers); }
-  if (req.method === 'GET' && url.pathname === '/api/render/capabilities') { const ffmpeg=await ffmpegStatus(); return send(res,200,{ok:true,build:'0.22',ffmpeg,assetUpload:{enabled:true,maxBytes:MAX_RENDER_ASSET,allowedExtensions:[...RENDER_EXTENSIONS]},rendering:{enabled:ffmpeg.available,basicStillImages:true,mixedImageVideoSequence:true,finalAudioVideoMix:true,burnedInSrtSubtitles:true,animatedSceneTitleOverlays:true,vectorMotionGraphics:true,animatedInfographicBars:true,motionGraphicsPresets:['none','lower-third','frame','scanline','corners'],titleAnimations:['fade','rise','zoom','word'],maxClips:8,maxDurationSeconds:120,output:'1080x1920 H.264 30fps + AAC audio',audio:true}},headers); }
+  if (req.method === 'GET' && url.pathname === '/api/health') { const ffmpeg=await ffmpegStatus(); return send(res,200,{ app:'MOTION GRAPHICS STUDIO AI',build:'0.23',status:'ok',ffmpegAvailable:ffmpeg.available,aiProviderConfigured:Boolean(process.env.OPENAI_API_KEY),aiGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),imageGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),videoGenerationEnabled:Boolean(process.env.RUNWAYML_API_SECRET),videoProvider:'Runway Dev',videoModel:RUNWAY_MODEL,imageModel:OPENAI_IMAGE_MODEL,model:OPENAI_MODEL,elevenLabsConfigured:Boolean(process.env.ELEVENLABS_API_KEY),transcriptionConfigured:Boolean(process.env.OPENAI_API_KEY),audioStudioEnabled:Boolean(process.env.ELEVENLABS_API_KEY&&process.env.OPENAI_API_KEY),renderInfrastructure:true },headers); }
+  if (req.method === 'GET' && url.pathname === '/api/render/capabilities') { const ffmpeg=await ffmpegStatus(); return send(res,200,{ok:true,build:'0.23',ffmpeg,assetUpload:{enabled:true,maxBytes:MAX_RENDER_ASSET,allowedExtensions:[...RENDER_EXTENSIONS]},rendering:{enabled:ffmpeg.available,basicStillImages:true,mixedImageVideoSequence:true,finalAudioVideoMix:true,burnedInSrtSubtitles:true,animatedSceneTitleOverlays:true,vectorMotionGraphics:true,animatedInfographicBars:true,schematicMapRouteOverlay:true,motionGraphicsPresets:['none','lower-third','frame','scanline','corners'],titleAnimations:['fade','rise','zoom','word'],maxClips:8,maxDurationSeconds:120,output:'1080x1920 H.264 30fps + AAC audio',audio:true}},headers); }
   if (req.method === 'POST' && url.pathname === '/api/render/assets') return uploadRenderAsset(req,res,headers,url);
   if (req.method === 'POST' && url.pathname === '/api/render/basic') return renderBasicStill(req,res,headers);
   if (req.method === 'POST' && url.pathname === '/api/render/sequence') return renderMixedSequence(req,res,headers);

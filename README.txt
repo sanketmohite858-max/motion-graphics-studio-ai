@@ -1,8 +1,8 @@
-MOTION GRAPHICS STUDIO AI — BUILD 0.22
+MOTION GRAPHICS STUDIO AI — BUILD 0.23
 
-Build 0.22 continues the existing Build 0.21 project. It preserves the studio UI, AI/storyboard integrations, media uploads, mixed image/video sequence rendering, final audio mixing, SRT subtitles, animated scene titles and vector motion-graphics presets.
+Build 0.23 continues the existing Build 0.21 project. It preserves the studio UI, AI/storyboard integrations, media uploads, mixed image/video sequence rendering, final audio mixing, SRT subtitles, animated scene titles and vector motion-graphics presets.
 
-NEW IN 0.22 — ANIMATED INFOGRAPHIC BARS
+NEW IN 0.23 — ANIMATED INFOGRAPHIC BARS
 - Add an optional Marathi or English infographic title.
 - Enter four numeric values from 0 to 100.
 - FFmpeg renders a dark editorial chart panel with four gold bars that grow from left to right.
@@ -34,3 +34,12 @@ LIMITATIONS
 - This is not yet a full export of the entire GSAP browser timeline or arbitrary SVG scene editor layers.
 - Infographic chart is a four-value bar chart; it is not a map or automatically researched dataset.
 - GitHub Pages alone cannot run Node.js or FFmpeg. A separate backend is required.
+
+
+BUILD 0.23 — ANIMATED LOCATION / ROUTE GRAPHICS
+- Adds an optional schematic route/location panel to the final MP4 renderer.
+- Enter a Marathi/English heading and 2–4 place labels in the Render Infrastructure panel.
+- Route connector, markers and labels reveal progressively during the video.
+- This is a stylized route/location graphic, NOT an official Maharashtra district-boundary map or surveyed geographic route.
+- Requires FFmpeg drawtext/drawbox and Noto Sans Devanagari font (MGS_DEVANAGARI_FONT can point to a .ttf file).
+- The map overlay is optional; omit its heading/locations to render without it.
