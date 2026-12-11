@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10131b">
+  <title>Motion Graphics Studio AI</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-mark">M<span>G</span></div>
+    <div class="brand-copy"><strong>MOTION GRAPHICS</strong><small>STUDIO AI · BUILD 0.1</small></div>
+    <button id="themeBtn" class="icon-btn" aria-label="Toggle theme">◐</button>
+  </header>
+
+  <main class="app-shell">
+    <section class="hero">
+      <div class="eyebrow">CREATIVE PRODUCTION WORKSPACE</div>
+      <h1>Turn ideas into<br><em>moving stories.</em></h1>
+      <p>Plan scenes, design motion and preview your documentary reel.</p>
+      <div class="hero-tags"><span>9:16 VERTICAL</span><span>1080 × 1920</span><span>30 FPS TARGET</span></div>
+    </section>
+
+    <section class="panel project-panel">
+      <div class="section-heading"><div><span class="eyebrow">PROJECT</span><h2>New production</h2></div><span class="status-dot">LOCAL DRAFT</span></div>
+      <label for="projectTitle">Project title</label>
+      <input id="projectTitle" value="Sangli Turmeric Documentary" maxlength="90">
+      <label for="projectTopic">Topic / creative brief</label>
+      <textarea id="projectTopic" rows="3">A cinematic agricultural documentary about Sangli turmeric production.</textarea>
+      <div class="two-fields">
+        <div><label for="duration">Target duration</label><select id="duration"><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select></div>
+        <div><label for="style">Visual direction</label><select id="style"><option value="editorial">Premium editorial</option><option value="cinematic">Cinematic documentary</option><option value="data">Scientific infographic</option></select></div>
+      </div>
+    </section>
+
+    <section class="workspace">
+      <div class="section-heading"><div><span class="eyebrow">LIVE CANVAS</span><h2>Scene preview</h2></div><span id="sceneCounter" class="counter">SCENE 01 / 03</span></div>
+      <div class="preview-wrap">
+        <div id="preview" class="preview">
+          <div class="preview-grid"></div>
+          <div class="preview-kicker" id="previewKicker">AGRICULTURE · MAHARASHTRA</div>
+          <div class="preview-title" id="previewTitle">THE GOLD<br><i>OF SANGLI</i></div>
+          <div class="preview-subtitle" id="previewSubtitle">A story of soil, skill and turmeric.</div>
+          <div class="preview-line"></div>
+          <div class="preview-index" id="previewIndex">01 — ORIGIN</div>
+        </div>
+      </div>
+      <div class="transport">
+        <button id="prevBtn" class="secondary-btn">← Previous</button>
+        <button id="playBtn" class="primary-btn">▶ Preview motion</button>
+        <button id="nextBtn" class="secondary-btn">Next →</button>
+      </div>
+    </section>
+
+    <section class="panel scene-panel">
+      <div class="section-heading"><div><span class="eyebrow">STORYBOARD</span><h2>Your scenes</h2></div><button id="addSceneBtn" class="small-action">＋ Add scene</button></div>
+      <div id="sceneList" class="scene-list"></div>
+      <div class="editor">
+        <div class="editor-heading"><h3>Edit selected scene</h3><span id="editSceneLabel">SCENE 01</span></div>
+        <label for="sceneHeading">Main headline</label>
+        <input id="sceneHeading" maxlength="70" value="THE GOLD OF SANGLI">
+        <label for="sceneSub">Supporting line</label>
+        <input id="sceneSub" maxlength="110" value="A story of soil, skill and turmeric.">
+        <label for="animationType">Motion treatment</label>
+        <select id="animationType">
+          <option value="rise">Cinematic rise</option>
+          <option value="wipe">Editorial wipe</option>
+          <option value="zoom">Slow zoom</option>
+          <option value="reveal">Kinetic reveal</option>
+        </select>
+        <button id="applyBtn" class="primary-btn full">Apply scene changes</button>
+      </div>
+    </section>
+
+    <section class="panel export-panel">
+      <div class="section-heading"><div><span class="eyebrow">OUTPUT</span><h2>Production status</h2></div><span class="status-pill">PROTOTYPE</span></div>
+      <div class="status-row"><span>Studio interface</span><b class="ok">READY</b></div>
+      <div class="status-row"><span>Scene editor</span><b class="ok">READY</b></div>
+      <div class="status-row"><span>GSAP / AI / FFmpeg backend</span><b class="pending">NEXT PHASE</b></div>
+      <p class="note">This first build is a front-end prototype. It does not yet generate AI footage, voice-over or a final MP4. Those engines will be connected in later phases.</p>
+      <button id="downloadProjectBtn" class="secondary-btn full">Download project data (JSON)</button>
+    </section>
+    <footer> MOTION GRAPHICS STUDIO AI <span>·</span> YOUR CREATIVE WORKSPACE</footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
