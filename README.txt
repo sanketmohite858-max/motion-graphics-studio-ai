@@ -1,9 +1,9 @@
-MOTION GRAPHICS STUDIO AI — BUILD 0.27
+MOTION GRAPHICS STUDIO AI — BUILD 0.28
 =====================================
 
-Build 0.27 continues from Build 0.26 and adds scene-aligned voice synchronization to final MP4 rendering.
+Build 0.28 continues from Build 0.26 and adds scene-aligned voice synchronization to final MP4 rendering.
 
-NEW IN BUILD 0.27
+NEW IN BUILD 0.28
 -----------------
 - AI storyboard now requests a complete scene production brief.
 - Each scene can include a dedicated image-generation prompt and video-generation prompt.
@@ -46,4 +46,6 @@ IMPORTANT LIMITATIONS
 - The production pack is a structured JSON handoff, not a fully automated batch image/video generation queue.
 - Browser preview and final FFmpeg MP4 rendering are separate stages.
 
-Build 0.27: per-scene voice synchronization. Add one uploaded voice filename per sequence clip, with matching optional local offsets and volume values. The backend positions each voice at the clip start in the final timeline, including transition overlap, then mixes it with global BGM/SFX/voice tracks.
+Build 0.28: per-scene voice synchronization. Add one uploaded voice filename per sequence clip, with matching optional local offsets and volume values. The backend positions each voice at the clip start in the final timeline, including transition overlap, then mixes it with global BGM/SFX/voice tracks.
+
+Build 0.28 adds /api/production/preflight and a UI preflight check for uploaded clips, audio tracks, SRT files, sequence duration and FFmpeg availability. Deploy the updated server.js to the Node backend; GitHub Pages alone cannot run the backend.

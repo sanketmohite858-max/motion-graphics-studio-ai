@@ -1,4 +1,4 @@
-# Build 0.27 deployment
+# Build 0.28 deployment
 
 ## Preserve the working version
 1. Download and keep a backup of the currently working Build 0.25 files.
@@ -27,4 +27,6 @@
 
 AI calls may incur charges. Review all narration and `[VERIFY]` markers before publishing.
 
-Build 0.27 adds scene-aligned voice tracks to the final FFmpeg render. Upload audio assets to persistent backend render storage; enter UUID filenames in clip order.
+Build 0.28 adds scene-aligned voice tracks to the final FFmpeg render. Upload audio assets to persistent backend render storage; enter UUID filenames in clip order.
+
+Build 0.28: deploy the updated server.js and frontend files together. Test GET /api/health, GET /api/render/capabilities, then use Run production checks before final MP4 export.

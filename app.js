@@ -224,7 +224,20 @@ $('renderSequenceMp4')?.addEventListener('click',async()=>{const names=$('render
 
 
 
-// Build 0.27 — final FFmpeg audio/video mix with per-scene voice synchronization, per-scene camera keyframes and selectable transitions.
+
+// Build 0.28 — preflight validation before final render.
+$('productionPreflight')?.addEventListener('click',async()=>{
+ const names=$('renderSequenceNames').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),duration=Math.max(1,Math.min(30,Number($('renderSequenceDuration').value)||5)),info=$('productionPreflightInfo'),btn=$('productionPreflight');
+ const tracks={};const add=(key,id)=>{const filename=$(id)?.value.trim();if(filename)tracks[key]={filename};};add('voice','finalVoiceName');add('bgm','finalBgmName');add('sfx','finalSfxName');
+ const sceneVoiceTracks=$('finalSceneVoiceNames').value.split(/\r?\n/).map(filename=>({filename:filename.trim()}));
+ const payload={assets:names.map(filename=>({filename,duration})),tracks,sceneVoiceTracks,subtitles:$('finalSubtitleName').value.trim()?{filename:$('finalSubtitleName').value.trim()}:null,titleOverlay:$('finalTitleLines').value.trim()?{lines:$('finalTitleLines').value.split(/\r?\n/).filter(Boolean)}:null,transitionDuration:Number($('finalTransitionDuration').value)||0.6};
+ btn.disabled=true;btn.textContent='Checking…';info.textContent='Checking backend files and export prerequisites…';
+ try{const r=await fetch((backendBase()||'')+'/api/production/preflight',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.message||`HTTP ${r.status}`);info.textContent=`${d.ok?'✓ READY TO RENDER':'⚠ FIX REQUIRED'} · ${d.message}\n${(d.checks||[]).map(c=>`${c.ok?'✓':'✕'} ${c.name}: ${c.detail}`).join('\n')}${(d.warnings||[]).length?'\nNotes: '+d.warnings.join(' '):''}`;info.style.whiteSpace='pre-line';info.style.color=d.ok?'var(--mint)':'#e6b37b';}
+ catch(e){info.textContent=`Preflight failed: ${e.message}. Check backend URL and deploy Build 0.28 server.js.`;info.style.color='var(--muted)';}
+ finally{btn.disabled=false;btn.textContent='✓ Run production checks';}
+});
+
+// Build 0.28 — final FFmpeg audio/video mix with per-scene voice synchronization, per-scene camera keyframes and selectable transitions.
 $('renderFinalMp4')?.addEventListener('click',async()=>{
  const names=$('renderSequenceNames').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean),info=$('finalRenderInfo'),btn=$('renderFinalMp4');
  const duration=Math.max(1,Math.min(30,Number($('renderSequenceDuration').value)||5));
