@@ -1,4 +1,4 @@
-# Build 0.26 deployment
+# Build 0.27 deployment
 
 ## Preserve the working version
 1. Download and keep a backup of the currently working Build 0.25 files.
@@ -26,3 +26,5 @@
 - Run an actual MP4 render only after FFmpeg and persistent storage are available.
 
 AI calls may incur charges. Review all narration and `[VERIFY]` markers before publishing.
+
+Build 0.27 adds scene-aligned voice tracks to the final FFmpeg render. Upload audio assets to persistent backend render storage; enter UUID filenames in clip order.

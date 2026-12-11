@@ -1,6 +1,6 @@
 {
   "name": "motion-graphics-studio-ai",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "private": true,
   "description": "Mobile-first motion graphics studio \u2014 AI production automation, per-scene prompts and camera keyframes, selectable scene transitions, final MP4 audio/video, subtitles, titles, vector overlays, infographic charts and schematic route graphics",
   "scripts": {
