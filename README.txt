@@ -1,41 +1,44 @@
-MOTION GRAPHICS STUDIO AI — BUILD 0.16
-Phase 4: Audio Studio — Scene Audio Timeline & Sync Preview
+MOTION GRAPHICS STUDIO AI — BUILD 0.17
+PHASE 5: MIXED IMAGE + VIDEO SEQUENCE RENDERING
 
-WHAT'S INCLUDED
-- Continues Build 0.13 with its existing Studio, AI storyboard, AI image/video, motion, ElevenLabs voice, Whisper transcription, SRT download and local BGM/SFX preview.
-- Per-scene audio sync settings: voice, BGM, SFX and subtitle offsets.
-- Per-scene voice/BGM/SFX volume levels.
-- Per-scene voice/BGM fade-in preview setting.
-- Visual audio track timeline showing track availability and start offsets.
-- Synchronized browser preview that schedules available tracks relative to the selected scene start.
-- Audio sync settings are included in Project JSON.
+CONTINUES THE EXISTING PROJECT
+Build 0.17 continues Build 0.16 and retains the existing dashboard, scene editor, GSAP/SVG motion tools, AI storyboard/image/video integrations, ElevenLabs/Whisper audio tools, audio timeline preview, backend asset upload, FFmpeg checks and basic still-image MP4 export.
 
-IMPORTANT LIMITATIONS
-- Build 0.14 introduced the browser audio sync preview. Build 0.16 adds FFmpeg detection and backend asset uploads; it does NOT create a final mixed audio file or MP4.
-- BGM and SFX files remain local browser object URLs; reload may require reselecting them. Their binary data is not embedded in Project JSON.
-- Subtitle offset is stored as a scene-level timing adjustment; SRT segment timestamps are not rewritten automatically in this build.
-- Fade-in preview applies to the voice and BGM tracks; final precise fades, ducking, subtitle burn-in and multi-track mixing are Phase 5 FFmpeg work.
-- No actual provider API credentials are included.
+NEW IN BUILD 0.17
+- Render a sequence containing up to 8 uploaded JPG, JPEG, PNG, WebP, MP4, MOV or WebM assets.
+- Images are held for the chosen clip duration.
+- Video clips are looped or trimmed to the chosen duration.
+- 0.5-second fade transitions are applied between adjacent clips.
+- Vertical output: 1080x1920, 30 FPS, H.264 MP4.
+- Preview and download the rendered MP4.
+- New backend endpoint: POST /api/render/sequence.
+- Existing still-image endpoint remains: POST /api/render/basic.
+
+HOW TO USE
+1. Upload source images or video clips in Render Infrastructure.
+2. Check that each uploaded media filename is added to the Mixed sequence filenames box.
+3. Put filenames in the required order, one per line (up to 8).
+4. Set seconds per clip (1–30 seconds).
+5. Press Render mixed image + video MP4.
+6. Preview and download the result.
+
+LIMITATIONS
+- This sequence export is silent. Source video audio is not retained.
+- BGM, SFX, voice-over, subtitle burn-in, animated text, GSAP/SVG overlays and scene-editor transitions are not rendered into this output yet.
+- This is a clip-sequence renderer, not yet a full automatic renderer for the complete project JSON.
+- Requires Node.js 18+, FFmpeg with libx264 and xfade support, and writable persistent storage on the backend.
+- Upload limit remains 150 MB per asset; sequence limit is 8 clips and 120 seconds total source duration.
+- GitHub Pages cannot run FFmpeg; deploy server.js to a Node backend host.
+- Provider API keys must remain backend environment variables and must never be committed to GitHub.
 
 DEPLOYMENT
-1. Back up Build 0.13.
-2. Extract this ZIP. Upload frontend files (index.html, app.js, styles.css) to the GitHub Pages repository root.
-3. Deploy server.js and package.json to the existing Node backend host. This build does not change provider API endpoints.
-4. Keep OPENAI_API_KEY, ELEVENLABS_API_KEY and RUNWAYML_API_SECRET only in backend environment variables.
-5. Check backend connection, then test each scene's audio offsets and synced preview.
+1. Back up the working Build 0.16 files.
+2. Extract this ZIP. Upload index.html, app.js and styles.css to the GitHub Pages repository root.
+3. Deploy server.js, package.json and the generated/ storage folder to the existing Node backend host.
+4. Keep ALLOWED_ORIGIN set to the exact GitHub Pages origin.
+5. Keep OPENAI_API_KEY, ELEVENLABS_API_KEY and RUNWAYML_API_SECRET only in backend environment variables.
+6. Restart/redeploy the backend, open the app, connect backend, upload media and test a mixed sequence.
 
 RUN LOCALLY
-  npm start
+npm start
 Open http://localhost:8787
-Node.js 18+ required.
-
-
-BUILD 0.16 — PHASE 5 RENDER FOUNDATION
-- Adds backend FFmpeg availability detection at /api/render/capabilities and /api/health.
-- Adds authenticated-origin-checked (when ALLOWED_ORIGIN is set) raw media upload at /api/render/assets.
-- Upload limit: 150 MB per file. Allowed: JPG, PNG, WebP, MP4, MOV, WebM, MP3, WAV, M4A, OGG.
-- Files are saved under generated/render-assets/ and served from /generated/render-assets/.
-- IMPORTANT: This is preparation only. No MP4 composition/export, transition rendering, subtitle burn-in or audio mixing is implemented in Build 0.16. Use persistent backend storage; ephemeral hosts may delete uploaded assets on restart.
-
-
-Build 0.16: Basic silent MP4 export from 1–8 backend-uploaded JPG/PNG/WebP still images. Output is 1080x1920, 30 FPS, H.264. It does not yet mix audio, compose uploaded video clips, add transitions, or render animated overlays. Requires FFmpeg with libx264 on the backend and writable persistent storage.
