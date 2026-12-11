@@ -1,19 +1,23 @@
-// MOTION GRAPHICS STUDIO AI — Build 0.10
+// MOTION GRAPHICS STUDIO AI — Build 0.11
 // Secure server-side OpenAI Responses API integration. API keys never reach the browser.
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '0.0.0.0';
 const ROOT = __dirname;
 const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-6.2-astra';
+const OPENAI_IMAGE_MODEL = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2.6-flare';
+const GENERATED_DIR = path.join(ROOT, 'generated');
+fs.mkdirSync(GENERATED_DIR, { recursive: true });
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || '';
 const MAX_BODY = 12000;
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 5;
 const rateBuckets = new Map();
-const MIME = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.txt':'text/plain; charset=utf-8' };
+const MIME = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.json':'application/json; charset=utf-8', '.txt':'text/plain; charset=utf-8', '.png':'image/png', '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.webp':'image/webp' };
 
 function send(res, status, payload, extraHeaders={}) {
   res.writeHead(status, { 'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff', ...extraHeaders });
@@ -118,14 +122,41 @@ async function generateStoryboard(req, res, headers) {
   } finally { clearTimeout(timeout); }
 }
 
+
+async function generateImage(req,res,headers) {
+  if (!process.env.OPENAI_API_KEY) return send(res,503,{error:'image_not_configured',message:'Backend is running, but OPENAI_API_KEY is not configured on the server.'},headers);
+  const ip=req.socket.remoteAddress||'unknown';
+  if(!allowedRate(ip)) return send(res,429,{error:'rate_limited',message:'Too many AI requests. Please wait one minute and try again.'},headers);
+  let body;try{body=await readJson(req,res)}catch(err){return send(res,err.status||400,{error:'bad_request',message:err.message},headers)}
+  const prompt=typeof body.prompt==='string'?body.prompt.trim():'';
+  const style=typeof body.style==='string'?body.style.slice(0,120):'cinematic documentary photography';
+  const title=typeof body.sceneTitle==='string'?body.sceneTitle.slice(0,120):'';
+  const size=['1024x1536','1024x1024','1536x1024'].includes(body.size)?body.size:'1024x1536';
+  const quality=['low','medium','high'].includes(body.quality)?body.quality:'medium';
+  const model=['gpt-image-2.6-flare','gpt-image-2.6-sunburst'].includes(body.model)?body.model:OPENAI_IMAGE_MODEL;
+  if(!prompt||prompt.length>5000)return send(res,400,{error:'invalid_prompt',message:'Enter an image prompt up to 5,000 characters.'},headers);
+  const finalPrompt=`Scene: ${title}\nVisual style: ${style}\n${prompt}`;
+  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),180000);
+  try{
+    const apiResponse=await fetch('https://api.openai.com/v1/images/generations',{method:'POST',signal:controller.signal,headers:{'Authorization':`Bearer ${process.env.OPENAI_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({model,prompt:finalPrompt,size,quality,n:1,output_format:'jpeg',output_compression:88,safety_identifier:crypto.createHash('sha256').update(ip).digest('hex').slice(0,32)})});
+    const data=await apiResponse.json().catch(()=>({}));
+    if(!apiResponse.ok){const msg=data?.error?.message||`Image API returned HTTP ${apiResponse.status}.`;const status=apiResponse.status===401||apiResponse.status===403?502:apiResponse.status===429?503:502;return send(res,status,{error:'image_provider_error',message:msg.slice(0,500)},headers)}
+    const b64=data?.data?.[0]?.b64_json;if(typeof b64!=='string'||!b64)return send(res,502,{error:'empty_image',message:'Image API returned no image data.'},headers);
+    const bytes=Buffer.from(b64,'base64');if(bytes.length>20*1024*1024)return send(res,502,{error:'image_too_large',message:'Generated image exceeded the 20 MB storage limit.'},headers);
+    const filename=`scene-${crypto.randomUUID()}.jpg`;await fs.promises.writeFile(path.join(GENERATED_DIR,filename),bytes,{flag:'wx'});
+    return send(res,200,{ok:true,model,imageUrl:`/generated/${filename}`,size,quality,bytes:bytes.length},headers);
+  }catch(err){const message=err.name==='AbortError'?'Image generation timed out. Please try again.':err.message||'Image generation failed.';return send(res,502,{error:'image_request_failed',message:message.slice(0,300)},headers)}finally{clearTimeout(timeout)}
+}
+
 const server = http.createServer(async (req,res) => {
   const url = new URL(req.url,`http://${req.headers.host || 'localhost'}`);
   const origin = req.headers.origin || '';
   const headers = corsHeaders(origin);
   if (origin && ALLOWED_ORIGIN && origin !== ALLOWED_ORIGIN) return send(res,403,{error:'origin_not_allowed',message:'This website origin is not allowed to use the AI backend.'});
   if (req.method === 'OPTIONS' && url.pathname.startsWith('/api/')) { res.writeHead(204,headers); return res.end(); }
-  if (req.method === 'GET' && url.pathname === '/api/health') return send(res,200,{ app:'MOTION GRAPHICS STUDIO AI',build:'0.10',status:'ok',aiProviderConfigured:Boolean(process.env.OPENAI_API_KEY),aiGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),model:OPENAI_MODEL },headers);
+  if (req.method === 'GET' && url.pathname === '/api/health') return send(res,200,{ app:'MOTION GRAPHICS STUDIO AI',build:'0.11',status:'ok',aiProviderConfigured:Boolean(process.env.OPENAI_API_KEY),aiGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),imageGenerationEnabled:Boolean(process.env.OPENAI_API_KEY),imageModel:OPENAI_IMAGE_MODEL,model:OPENAI_MODEL },headers);
   if (req.method === 'POST' && url.pathname === '/api/storyboard') return generateStoryboard(req,res,headers);
+  if (req.method === 'POST' && url.pathname === '/api/image') return generateImage(req,res,headers);
   if (url.pathname.startsWith('/api/')) return send(res,404,{error:'not_found',message:'API route not found.'},headers);
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res,405,{error:'method_not_allowed'});
   let requested;
@@ -134,4 +165,4 @@ const server = http.createServer(async (req,res) => {
   if (!filePath.startsWith(ROOT + path.sep)) return send(res,403,{error:'forbidden'});
   fs.readFile(filePath,(err,data)=>{ if(err){res.writeHead(404,{'Content-Type':'text/plain; charset=utf-8'});return res.end('Not found');} res.writeHead(200,{'Content-Type':MIME[path.extname(filePath)]||'application/octet-stream','X-Content-Type-Options':'nosniff'}); if(req.method==='HEAD')return res.end();res.end(data); });
 });
-server.listen(PORT,HOST,()=>console.log(`Motion Graphics Studio AI Build 0.10 running on ${HOST}:${PORT}`));
+server.listen(PORT,HOST,()=>console.log(`Motion Graphics Studio AI Build 0.11 running on ${HOST}:${PORT}`));
